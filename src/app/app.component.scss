@@ -83,6 +83,11 @@
     outline-offset: 3px;
 }
 
+.about .content .btn,
+.contact form .btn {
+    border-radius: 5rem;
+}
+
 .contact {
     padding: clamp(4rem, 7vw, 8rem) clamp(2rem, 5vw, 6rem);
 }

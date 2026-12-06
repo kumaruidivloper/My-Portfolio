@@ -306,6 +306,54 @@ describe('AppComponent', () => {
     }
   });
 
+  it('keeps contact fields untinted on focus and rounds the contact buttons', () => {
+    spyOn(AppComponent.prototype, 'ngOnInit');
+    TestBed.configureTestingModule({
+      declarations: [AppComponent],
+      imports: [CommonModule, FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: Router, useValue: { url: '/' } },
+        { provide: DashboardAccessGuard, useValue: {} },
+        { provide: DataService, useValue: {} },
+        { provide: ApiEncryptionService, useValue: {} },
+        { provide: TimeService, useValue: {} },
+        { provide: ConfirmationCodeService, useValue: {} }
+      ]
+    });
+    const originalBodyClasses = document.body.className;
+    const fixture = TestBed.createComponent(AppComponent);
+    try {
+      fixture.componentInstance.isDataLoaded = true;
+      fixture.componentInstance.data = { intro: [{}], themeMode: [{}], aboutMe: {}, content: { intro: '' } };
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      document.body.appendChild(host);
+      const buttons = host.querySelectorAll<HTMLElement>('.about .content .btn, .contact form .btn');
+      expect(buttons.length).toBe(2);
+      buttons.forEach(button => {
+        expect(parseFloat(getComputedStyle(button).borderRadius)).toBeGreaterThanOrEqual(button.offsetHeight / 2);
+      });
+
+      for (const dark of [false, true]) {
+        document.body.classList.toggle('active', dark);
+        for (const field of Array.from(host.querySelectorAll<HTMLElement>('.contact form .box'))) {
+          field.style.transition = 'none';
+          field.blur();
+          const background = getComputedStyle(field).backgroundColor;
+          field.focus();
+          expect(field.matches(':focus-visible')).toBeTrue();
+          expect(getComputedStyle(field).backgroundColor).toBe(background);
+          expect(getComputedStyle(field).outlineStyle).toBe('none');
+          expect(getComputedStyle(field).boxShadow).toContain('inset');
+        }
+      }
+    } finally {
+      fixture.destroy();
+      document.body.className = originalBodyClasses;
+    }
+  });
+
   it('generates the hero QR code on input and clears it with the reset button', async () => {
     spyOn(AppComponent.prototype, 'ngOnInit');
     TestBed.configureTestingModule({
