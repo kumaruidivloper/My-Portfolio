@@ -37,18 +37,110 @@ describe('PortfolioComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render the portfolio title and project names', () => {
+  it('should render the technology section title and technology names', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('my');
-    expect(compiled.textContent).toContain('portfolio');
+    expect(compiled.textContent).toContain('Frameworks & technologies');
+    expect(compiled.textContent).toContain('modern web applications');
     expect(compiled.textContent).toContain('Project 1');
     expect(compiled.textContent).toContain('Project 2');
   });
 
   it('should show the number of project cards', () => {
-    const cards = fixture.nativeElement.querySelectorAll('.box');
+    const cards = fixture.nativeElement.querySelectorAll('.project-card');
     expect(cards.length).toBe(12);
     expect(cards[10].textContent).toContain('Claude');
+    expect(cards[0].textContent).toContain('Technology');
     expect(cards[11].textContent).toContain('Generative AI');
+    expect(fixture.nativeElement.textContent).toContain('12 technologies');
+  });
+
+  it('makes each technology card focusable and identifies it by name', () => {
+    const cards = fixture.nativeElement.querySelectorAll('.project-card') as NodeListOf<HTMLElement>;
+    cards.forEach(card => {
+      expect(card.tabIndex).toBe(0);
+      expect(card.getAttribute('aria-labelledby')).toBe(card.querySelector('h3')?.id ?? null);
+    });
+  });
+
+  it('uses a transparent icon for known technologies and keeps unknown images', () => {
+    fixture.componentRef.setInput('portfolio', {
+      projList: [
+        { imageUrl: 'js.jpg', projName: 'Java Script' },
+        { imageUrl: 'custom.jpg', projName: 'Custom technology' }
+      ]
+    });
+    fixture.detectChanges();
+
+    const cards = fixture.nativeElement.querySelectorAll('.project-card') as NodeListOf<HTMLElement>;
+    expect(cards[0].querySelector('svg path')?.getAttribute('d')).toBeTruthy();
+    expect(cards[0].querySelector('img')).toBeNull();
+    expect(cards[1].querySelector('img')?.getAttribute('src')).toBe('custom.jpg');
+    expect(cards[2].querySelector('svg path')?.getAttribute('d')).toBeTruthy();
+    expect(cards[3].querySelector('svg')).not.toBeNull();
+  });
+
+  it('moves one card at a time and wraps at either end', () => {
+    const track = fixture.nativeElement.querySelector('#technology-carousel') as HTMLElement;
+    const cards = track.querySelectorAll<HTMLElement>('.project-card');
+    Object.defineProperties(track, {
+      clientWidth: { value: 300 },
+      scrollWidth: { value: 1200 },
+      scrollLeft: { value: 0, writable: true }
+    });
+    Object.defineProperty(cards[0], 'offsetLeft', { value: 10 });
+    Object.defineProperty(cards[1], 'offsetLeft', { value: 110 });
+    const scrollTo = spyOn(track, 'scrollTo');
+
+    component.moveCarousel(1);
+    expect(scrollTo.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ left: 100, behavior: 'auto' }));
+    component.moveCarousel(-1);
+    expect(scrollTo.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ left: 900, behavior: 'auto' }));
+    track.scrollLeft = 900;
+    component.moveCarousel(1);
+    expect(scrollTo.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ left: 0, behavior: 'auto' }));
+  });
+
+  it('switches between carousel and stacked views without losing cards', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const buttons = compiled.querySelectorAll<HTMLButtonElement>('.view-switch button');
+    const track = compiled.querySelector<HTMLElement>('#technology-carousel')!;
+
+    expect(buttons[0].getAttribute('aria-label')).toBe('Carousel view');
+    expect(buttons[1].getAttribute('aria-label')).toBe('Stacked grid view');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(track.getAttribute('aria-label')).toBe('Technology carousel');
+    expect(compiled.querySelectorAll('.carousel-control').length).toBe(2);
+
+    buttons[1].click();
+    fixture.detectChanges();
+
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(track.classList.contains('stacked-view')).toBeTrue();
+    expect(track.getAttribute('aria-label')).toBe('Technology grid');
+    expect(track.hasAttribute('tabindex')).toBeFalse();
+    expect(compiled.querySelectorAll('.carousel-control').length).toBe(0);
+    expect(track.querySelectorAll('.project-card').length).toBe(12);
+
+    buttons[0].click();
+    fixture.detectChanges();
+
+    expect(track.classList.contains('stacked-view')).toBeFalse();
+    expect(track.tabIndex).toBe(0);
+    expect(compiled.querySelectorAll('.carousel-control').length).toBe(2);
+    expect(track.querySelectorAll('.project-card').length).toBe(12);
+  });
+
+  it('should render available projects without requiring ten entries', () => {
+    fixture.componentRef.setInput('portfolio', {
+      ...component.portfolio,
+      projList: [{ imageUrl: 'img-1.jpg', projName: 'Only project' }]
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelectorAll('.project-card').length).toBe(3);
+    expect(compiled.textContent).toContain('Only project');
+    expect(compiled.textContent).toContain('3 technologies');
   });
 });

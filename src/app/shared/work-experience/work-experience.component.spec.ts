@@ -43,8 +43,10 @@ describe('WorkExperienceComponent', () => {
 
   it('should render the title and company names', () => {
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('#companies-title')?.textContent).toContain('Companies & collaborations');
     expect(compiled.textContent).toContain('Proudly worked with');
     expect(compiled.textContent).toContain('Top companies');
+    expect(compiled.querySelector('.company-count')?.textContent).toContain('9 companies');
     expect(compiled.textContent).toContain('Company A');
     expect(compiled.textContent).toContain('Company B');
   });
@@ -127,6 +129,7 @@ describe('WorkExperienceComponent', () => {
       fixture.detectChanges();
       const cards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.id-badge'));
       expect(cards.length).toBe(count);
+      expect(fixture.nativeElement.querySelector('.company-count').textContent).toContain(`${count} companies`);
       expect(cards[0].textContent).toContain(`Employer ${count}`);
       expect(cards[count - 1].textContent).toContain('Employer 1');
       expect(cards[count - 1].textContent).toContain('01/01/2020');

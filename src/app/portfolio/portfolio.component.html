@@ -1,77 +1,72 @@
-<section class="portfolio" id="portfolio">
-  <h1 class="heading"> my <span>{{portfolio?.title}}</span> </h1>
-  <div class="box-container">
-    <div class="box">
-      <img src="{{portfolio?.projList[0].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[0].projName}}</h3>
+<section class="portfolio" id="portfolio" aria-labelledby="portfolio-title">
+  <div class="portfolio-heading">
+    <div>
+      <p class="portfolio-eyebrow">The tools behind my work</p>
+      <h2 class="heading" id="portfolio-title">Frameworks &amp; <span>technologies</span></h2>
+      <p class="portfolio-description">Technologies I use to build modern web applications.</p>
+    </div>
+    <div class="carousel-toolbar">
+      <span class="project-count">{{ (portfolio?.projList ?? []).length + 2 }} technologies</span>
+      <div class="view-switch" role="group" aria-label="Technology view">
+        <button type="button" aria-label="Carousel view" title="Carousel view" [attr.aria-pressed]="view === 'carousel'" aria-controls="technology-carousel" (click)="view = 'carousel'">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M4 7v10M20 7v10"/></svg>
+        </button>
+        <button type="button" aria-label="Stacked grid view" title="Stacked grid view" [attr.aria-pressed]="view === 'stacked'" aria-controls="technology-carousel" (click)="view = 'stacked'">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
       </div>
     </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[1].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[1].projName}}</h3>
-      </div>
+  </div>
+
+  <div class="carousel-layout" [class.carousel-layout-active]="view === 'carousel'">
+    @if (view === 'carousel') {
+      <button class="carousel-control" type="button" aria-label="Previous technologies" aria-controls="technology-carousel" (click)="moveCarousel(-1)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    }
+    <div #carousel class="box-container" [class.stacked-view]="view === 'stacked'" id="technology-carousel" role="region"
+      [attr.aria-label]="view === 'carousel' ? 'Technology carousel' : 'Technology grid'" [attr.tabindex]="view === 'carousel' ? 0 : null">
+      @for (project of portfolio?.projList ?? []; track $index) {
+        <article class="project-card" tabindex="0" [attr.aria-labelledby]="'technology-title-' + $index">
+          <div class="project-visual">
+            <span class="project-number">{{ $index + 1 }}</span>
+            @if (technologyIcon(project.projName); as icon) {
+              <svg class="technology-icon" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icon.path"/></svg>
+            } @else {
+              <img [src]="project.imageUrl" alt="" loading="lazy" decoding="async">
+            }
+          </div>
+          <div class="project-details">
+            <span class="project-type">Technology</span>
+            <h3 [id]="'technology-title-' + $index">{{ project.projName }}</h3>
+          </div>
+        </article>
+      }
+      <article class="project-card" tabindex="0" aria-labelledby="technology-title-claude">
+        <div class="project-visual">
+          <span class="project-number">{{ (portfolio?.projList ?? []).length + 1 }}</span>
+          <svg class="technology-icon" aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="claudeIcon.path"/></svg>
+        </div>
+        <div class="project-details">
+          <span class="project-type">AI &amp; tools</span>
+          <h3 id="technology-title-claude">Claude</h3>
+        </div>
+      </article>
+      <article class="project-card" tabindex="0" aria-labelledby="technology-title-generative-ai">
+        <div class="project-visual">
+          <span class="project-number">{{ (portfolio?.projList ?? []).length + 2 }}</span>
+          <svg class="technology-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.6 5 2 6.4 7 7-5 .6-6.4 2-7 7-.6-5-2-6.4-7-7 5-.6 6.4-2 7-7Z"/><path d="M19 14c.3 2.4 1 3.2 3 3.5-2 .3-2.7 1.1-3 3.5-.3-2.4-1-3.2-3-3.5 2-.3 2.7-1.1 3-3.5ZM5 14v4m-2-2h4"/></svg>
+        </div>
+        <div class="project-details">
+          <span class="project-type">AI &amp; tools</span>
+          <h3 id="technology-title-generative-ai">Generative AI</h3>
+        </div>
+      </article>
     </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[2].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[2].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[3].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[3].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[4].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[4].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[5].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[5].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[6].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[6].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[7].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[7].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[8].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[8].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="{{portfolio?.projList[9].imageUrl}}" alt="">
-      <div class="content">
-        <h3>{{portfolio?.projList[9].projName}}</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="assets/img/claude-logo.svg" alt="Claude">
-      <div class="content">
-        <h3>Claude</h3>
-      </div>
-    </div>
-    <div class="box">
-      <img src="assets/img/generative-ai-logo.svg" alt="Generative AI">
-      <div class="content">
-        <h3>Generative AI</h3>
-      </div>
-    </div>
+    @if (view === 'carousel') {
+      <button class="carousel-control" type="button" aria-label="Next technologies" aria-controls="technology-carousel" (click)="moveCarousel(1)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    }
   </div>
 </section>

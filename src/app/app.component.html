@@ -157,8 +157,12 @@
   <!-- services section ends -->
   <app-portfolio [portfolio]="data.portFolio"></app-portfolio>
   <!-- contact section starts -->
-  <section class="contact" id="contact">
-    <h1 class="heading"> <span>contact</span> me </h1>
+  <section class="contact" id="contact" aria-labelledby="contact-title">
+    <div class="contact-heading">
+      <p class="contact-eyebrow">Get in touch</p>
+      <h2 class="heading" id="contact-title">Contact <span>me</span></h2>
+      <p class="contact-description">Let's connect and talk about your ideas.</p>
+    </div>
     <form action="">
       <input type="text" placeholder="your name" class="box">
       <input type="email" placeholder="your email" class="box">

@@ -83,6 +83,60 @@
     outline-offset: 3px;
 }
 
+.contact {
+    padding: clamp(4rem, 7vw, 8rem) clamp(2rem, 5vw, 6rem);
+}
+
+.contact-heading {
+    margin: 0 auto 3rem;
+    max-width: 112rem;
+}
+
+.contact-eyebrow {
+    color: var(--green);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+}
+
+.contact-heading .heading {
+    font-size: clamp(3.4rem, 5vw, 5rem);
+    margin: 0;
+    padding: 0;
+    text-align: left;
+}
+
+.contact-description {
+    color: var(--light-color);
+    font-size: 1.4rem;
+    line-height: 1.6;
+    margin-top: 0.8rem;
+    text-transform: none;
+}
+
+@media (max-width: 991px) {
+    .contact {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    .contact {
+        padding: 4rem 1.6rem;
+    }
+
+    .contact-heading {
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .contact-heading .heading {
+        text-align: center;
+    }
+}
+
 
 .portfolio-startup-spinner {
     position: fixed;

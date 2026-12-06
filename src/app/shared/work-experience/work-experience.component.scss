@@ -6,6 +6,71 @@
   padding: 0;
 }
 
+.company-section-heading {
+  align-items: end;
+  display: flex;
+  gap: 2rem;
+  justify-content: space-between;
+  margin: 0 auto 3rem;
+  max-width: 112rem;
+}
+
+.company-eyebrow {
+  color: var(--green);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+}
+
+.company-section-heading .heading {
+  font-size: clamp(3.4rem, 5vw, 5rem);
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.company-description {
+  color: var(--light-color);
+  font-size: 1.4rem;
+  line-height: 1.6;
+  margin-top: 0.8rem;
+  text-transform: none;
+}
+
+.company-count {
+  align-items: center;
+  background: color-mix(in srgb, var(--green) 10%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--green) 32%, transparent);
+  border-radius: 99rem;
+  color: var(--black);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  padding: 0.8rem 1.4rem;
+}
+
+@media (max-width: 600px) {
+  .company-section-heading {
+    align-items: center;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  .company-section-heading .heading {
+    text-align: center;
+  }
+
+  .company-count {
+    margin: 0;
+  }
+}
+
 .company-grid {
   display: grid;
   gap: 4rem 2.8rem;

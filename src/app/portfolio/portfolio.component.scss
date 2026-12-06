@@ -3,67 +3,380 @@
 }
 
 .portfolio {
-  padding: 2rem;
+  min-height: 0;
+  padding: clamp(4rem, 7vw, 8rem) clamp(2rem, 5vw, 6rem);
+  padding-bottom: 0;
+}
+
+.portfolio-heading {
+  align-items: end;
+  display: flex;
+  gap: 2rem;
+  justify-content: space-between;
+  margin: 0 auto 3rem;
+  max-width: 112rem;
+}
+
+.portfolio-eyebrow {
+  color: var(--green);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+}
+
+.portfolio-description {
+  color: var(--light-color);
+  font-size: 1.4rem;
+  line-height: 1.6;
+  margin-top: 0.8rem;
+  text-transform: none;
+}
+
+.portfolio-heading .heading {
+  font-size: clamp(3.4rem, 5vw, 5rem);
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.project-count {
+  align-items: center;
+  background: color-mix(in srgb, var(--green) 10%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--green) 32%, transparent);
+  border-radius: 99rem;
+  color: var(--black);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 1.3rem;
+  font-weight: 600;
+  padding: 0.8rem 1.4rem;
+}
+
+.carousel-toolbar {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+
+.carousel-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.view-switch {
+  background: var(--bg-color);
+  border: 1px solid color-mix(in srgb, var(--black) 12%, transparent);
+  border-radius: 99rem;
+  display: inline-flex;
+  padding: 0.3rem;
+}
+
+.view-switch button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 99rem;
+  color: var(--black);
+  cursor: pointer;
+  display: flex;
+  height: 4.4rem;
+  justify-content: center;
+  width: 4.4rem;
+}
+
+.view-switch button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--green) 18%, var(--bg-color));
+  color: var(--black);
+}
+
+.carousel-layout {
+  margin: 0 auto;
+  max-width: 125rem;
+}
+
+.carousel-layout-active {
+  align-items: center;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.carousel-control {
+  align-items: center;
+  background: var(--bg-color);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: var(--box-shadow);
+  color: var(--black);
+  cursor: pointer;
+  display: flex;
+  height: max(44px, 4.4rem);
+  justify-content: center;
+  width: max(44px, 4.4rem);
+}
+
+.carousel-control:hover {
+  box-shadow: var(--box-shadow-inset);
+  color: var(--green);
+}
+
+.view-switch button:focus-visible,
+.carousel-control:focus-visible,
+.portfolio .box-container:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.carousel-control svg,
+.view-switch svg {
+  height: 2rem;
+  width: 2rem;
 }
 
 .portfolio .box-container {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(27rem, 1fr));
   gap: 2rem;
-  padding: 2rem;
+  grid-auto-columns: calc((100% - 4rem) / 3);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  margin: 0 auto;
+  max-width: 114rem;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 1rem;
+  scroll-behavior: smooth;
+  scroll-padding-inline: 1rem;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--green) transparent;
+  scrollbar-width: thin;
 }
 
-.portfolio .box-container .box {
-  height: 25rem;
-  border-radius: 0.5rem;
-  overflow: hidden;
+.project-card {
+  background: color-mix(in srgb, var(--bg-color) 92%, var(--green));
+  border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
+  border-radius: 1.8rem;
   box-shadow: var(--box-shadow);
+  min-width: 0;
+  overflow: hidden;
   position: relative;
-  border: 1rem solid transparent;
+  scroll-snap-align: start;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
 }
 
-.portfolio .box-container .box img {
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
+.project-card:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
 }
 
-.portfolio .box-container .box .content {
+.project-visual {
+  align-items: center;
+  aspect-ratio: 1.62;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--green) 14%, transparent), transparent 55%);
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.project-visual::before {
+  border: 1px solid color-mix(in srgb, var(--green) 20%, transparent);
+  border-radius: 50%;
+  content: '';
+  height: 12rem;
   position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 100%;
-  background: var(--bg-color);
-  display: grid;
-  place-items: center;
-  transform: scale(0);
-  transition: transform 0.3s ease;
+  transition: transform 0.35s ease;
+  width: 12rem;
 }
 
-.portfolio .box-container .box:hover .content {
-  transform: scale(1);
-}
-
-.portfolio .box-container .box .content h3 {
-  font-size: 2.5rem;
-  color: var(--black);
-  text-transform: uppercase;
-  transform: translateY(-5rem);
-  opacity: 0;
-  transition: transform 0.3s ease 0.2s, opacity 0.3s ease 0.2s, background-color 0.3s ease, padding 0.3s ease, color 0.3s ease;
-}
-
-.portfolio .box-container .box:hover .content h3 {
-  transform: translateY(0rem);
-  opacity: 1;
-  background-color: var(--black);
-  padding: 1.2rem 2.3rem;
-  border-radius: 2rem;
-  color: #fff;
-}
-
-:host-context(body.active) .portfolio .box-container .box:hover .content h3,
-:host-context(body.night) .portfolio .box-container .box:hover .content h3 {
+.technology-icon {
   color: var(--green);
+  fill: currentColor;
+  height: 6rem;
+  position: relative;
+  transition: transform 0.35s ease;
+  width: 6rem;
+}
+
+.technology-icon[fill="none"] {
+  fill: none;
+}
+
+.project-visual img {
+  border-radius: 1rem;
+  height: 65%;
+  object-fit: contain;
+  position: relative;
+  transition: transform 0.35s ease;
+  width: 70%;
+}
+
+.project-number {
+  background: color-mix(in srgb, var(--bg-color) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
+  border-radius: 99rem;
+  color: var(--black);
+  font-size: 1.1rem;
+  font-weight: 700;
+  left: 1.2rem;
+  line-height: 1;
+  padding: 0.65rem 0.85rem;
+  position: absolute;
+  top: 1.2rem;
+  z-index: 1;
+}
+
+.project-details {
+  align-items: center;
+  background: color-mix(in srgb, var(--bg-color) 94%, var(--green));
+  border-top: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
+  bottom: 0;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+  left: 0;
+  opacity: 0;
+  padding: 1rem 1.2rem;
+  position: absolute;
+  right: 0;
+  transform: translateY(0.8rem);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.project-card:focus-visible .project-details {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.project-details h3 {
+  color: var(--black);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+  min-width: 0;
+  opacity: 1;
+  order: -1;
+  text-transform: none;
+  transform: none;
+}
+
+.project-type {
+  background: color-mix(in srgb, var(--green) 12%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--green) 24%, transparent);
+  border-radius: 99rem;
+  color: var(--black);
+  flex: 0 0 auto;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.45rem 0.7rem;
+  text-transform: none;
+}
+
+.project-card:focus-visible .project-visual::before,
+.project-card:focus-visible .project-visual img,
+.project-card:focus-visible .technology-icon {
+  transform: translateY(-1.68rem) scale(0.75);
+}
+
+@media (hover: hover) {
+  .project-card:hover {
+    background: color-mix(in srgb, var(--bg-color) 90%, var(--green));
+    border-color: color-mix(in srgb, var(--green) 40%, transparent);
+    box-shadow: inset 0 0 1.6rem color-mix(in srgb, var(--green) 8%, transparent);
+  }
+
+  .project-card:hover .project-details {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .project-card:hover .project-visual::before,
+  .project-card:hover .project-visual img,
+  .project-card:hover .technology-icon {
+    transform: translateY(-1.68rem) scale(0.75);
+  }
+}
+
+@media (hover: none) {
+  .project-details {
+    opacity: 1;
+    padding: 1rem 1.2rem;
+    transform: none;
+  }
+
+  .project-visual::before,
+  .project-visual img,
+  .technology-icon {
+    transform: translateY(-1.68rem) scale(0.75);
+  }
+
+  .project-details h3 {
+    font-size: 1.6rem;
+  }
+}
+
+.portfolio .box-container.stacked-view {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+@media (max-width: 900px) {
+  .portfolio .box-container {
+    grid-auto-columns: calc((100% - 2rem) / 2);
+  }
+
+  .portfolio .box-container.stacked-view {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .portfolio {
+    padding: 4rem 1.6rem;
+    padding-bottom: 0;
+  }
+
+  .portfolio-heading {
+    align-items: center;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  .portfolio-heading .heading {
+    text-align: center;
+  }
+
+  .carousel-toolbar {
+    justify-content: center;
+  }
+
+  .portfolio .box-container {
+    gap: 1.4rem;
+    grid-auto-columns: 100%;
+  }
+
+  .portfolio .box-container.stacked-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio .box-container {
+    scroll-behavior: auto;
+  }
+
+  .project-card,
+  .project-visual::before,
+  .project-visual img,
+  .technology-icon,
+  .project-details {
+    transition: none;
+  }
 }
