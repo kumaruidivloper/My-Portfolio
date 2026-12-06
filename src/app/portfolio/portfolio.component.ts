@@ -34,6 +34,13 @@ export class PortfolioComponent {
     return this.technologyIcons[name.toLowerCase().replace(/[^a-z0-9]/g, '')];
   }
 
+  technologyColor(icon: typeof siJavascript): string {
+    if (icon === siAngular) return '#dd0031';
+    if (icon === siCss) return '#1572b6';
+    if (icon === siNextdotjs) return 'var(--black)';
+    return `#${icon.hex}`;
+  }
+
   moveCarousel(direction: -1 | 1): void {
     const track = this.carousel.nativeElement;
     const cards = track.querySelectorAll<HTMLElement>('.project-card');

@@ -73,6 +73,7 @@ describe('PortfolioComponent', () => {
 
     const cards = fixture.nativeElement.querySelectorAll('.project-card') as NodeListOf<HTMLElement>;
     expect(cards[0].querySelector('svg path')?.getAttribute('d')).toBeTruthy();
+    expect(cards[0].querySelector<SVGElement>('svg')?.style.getPropertyValue('--icon-color')).toBe('#F7DF1E');
     expect(cards[0].querySelector('img')).toBeNull();
     expect(cards[1].querySelector('img')?.getAttribute('src')).toBe('custom.jpg');
     expect(cards[2].querySelector('svg path')?.getAttribute('d')).toBeTruthy();
