@@ -48,6 +48,7 @@ describe('PortfolioComponent', () => {
   it('should show the number of project cards', () => {
     const cards = fixture.nativeElement.querySelectorAll('.project-card');
     expect(cards.length).toBe(12);
+    expect(fixture.nativeElement.querySelectorAll('.project-number').length).toBe(0);
     expect(cards[10].textContent).toContain('Claude');
     expect(cards[0].textContent).toContain('Technology');
     expect(cards[11].textContent).toContain('Generative AI');
@@ -103,29 +104,32 @@ describe('PortfolioComponent', () => {
 
   it('switches between carousel and stacked views without losing cards', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const buttons = compiled.querySelectorAll<HTMLButtonElement>('.view-switch button');
+    const toggle = compiled.querySelector<HTMLButtonElement>('.view-toggle')!;
     const track = compiled.querySelector<HTMLElement>('#technology-carousel')!;
 
-    expect(buttons[0].getAttribute('aria-label')).toBe('Carousel view');
-    expect(buttons[1].getAttribute('aria-label')).toBe('Stacked grid view');
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.getAttribute('aria-label')).toBe('Switch to stacked grid view');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle.textContent?.trim()).toBe('');
     expect(track.getAttribute('aria-label')).toBe('Technology carousel');
     expect(compiled.querySelectorAll('.carousel-control').length).toBe(2);
 
-    buttons[1].click();
+    toggle.click();
     fixture.detectChanges();
 
-    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(toggle.getAttribute('aria-label')).toBe('Switch to carousel view');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.classList.contains('stacked-view-active')).toBeTrue();
     expect(track.classList.contains('stacked-view')).toBeTrue();
     expect(track.getAttribute('aria-label')).toBe('Technology grid');
     expect(track.hasAttribute('tabindex')).toBeFalse();
     expect(compiled.querySelectorAll('.carousel-control').length).toBe(0);
     expect(track.querySelectorAll('.project-card').length).toBe(12);
 
-    buttons[0].click();
+    toggle.click();
     fixture.detectChanges();
 
+    expect(toggle.getAttribute('aria-label')).toBe('Switch to stacked grid view');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
     expect(track.classList.contains('stacked-view')).toBeFalse();
     expect(track.tabIndex).toBe(0);
     expect(compiled.querySelectorAll('.carousel-control').length).toBe(2);

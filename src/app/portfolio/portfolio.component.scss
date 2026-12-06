@@ -65,30 +65,57 @@
   justify-content: flex-end;
 }
 
-.view-switch {
-  background: var(--bg-color);
-  border: 1px solid color-mix(in srgb, var(--black) 12%, transparent);
-  border-radius: 99rem;
-  display: inline-flex;
-  padding: 0.3rem;
-}
-
-.view-switch button {
+.view-toggle {
   align-items: center;
-  background: transparent;
-  border: 0;
+  background: color-mix(in srgb, var(--green) 8%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--green) 30%, transparent);
   border-radius: 99rem;
   color: var(--black);
   cursor: pointer;
-  display: flex;
-  height: 4.4rem;
-  justify-content: center;
-  width: 4.4rem;
+  display: inline-grid;
+  gap: 0.2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  isolation: isolate;
+  padding: 0.35rem;
+  position: relative;
 }
 
-.view-switch button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--green) 18%, var(--bg-color));
+.view-toggle::before {
+  background: color-mix(in srgb, var(--green) 22%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--green) 35%, transparent);
+  border-radius: inherit;
+  content: '';
+  inset: 0.35rem auto 0.35rem 0.35rem;
+  position: absolute;
+  transition: transform 0.2s ease;
+  width: 4rem;
+  z-index: -1;
+}
+
+.view-toggle.stacked-view-active::before {
+  transform: translateX(4.2rem);
+}
+
+.view-toggle-option {
+  align-items: center;
+  border-radius: inherit;
+  color: var(--light-color);
+  display: flex;
+  justify-content: center;
+  height: 4rem;
+  width: 4rem;
+  transition: color 0.2s ease;
+}
+
+.view-toggle:not(.stacked-view-active) .view-toggle-option:first-child,
+.view-toggle.stacked-view-active .view-toggle-option:last-child {
   color: var(--black);
+}
+
+.view-toggle-option svg {
+  flex: 0 0 auto;
+  height: 1.8rem;
+  width: 1.8rem;
 }
 
 .carousel-layout {
@@ -122,15 +149,14 @@
   color: var(--green);
 }
 
-.view-switch button:focus-visible,
+.view-toggle:focus-visible,
 .carousel-control:focus-visible,
 .portfolio .box-container:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px;
 }
 
-.carousel-control svg,
-.view-switch svg {
+.carousel-control svg {
   height: 2rem;
   width: 2rem;
 }
@@ -211,21 +237,6 @@
   position: relative;
   transition: transform 0.35s ease;
   width: 70%;
-}
-
-.project-number {
-  background: color-mix(in srgb, var(--bg-color) 75%, transparent);
-  border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
-  border-radius: 99rem;
-  color: var(--black);
-  font-size: 1.1rem;
-  font-weight: 700;
-  left: 1.2rem;
-  line-height: 1;
-  padding: 0.65rem 0.85rem;
-  position: absolute;
-  top: 1.2rem;
-  z-index: 1;
 }
 
 .project-details {

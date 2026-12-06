@@ -41,6 +41,10 @@ export class PortfolioComponent {
     return `#${icon.hex}`;
   }
 
+  toggleView(): void {
+    this.view = this.view === 'carousel' ? 'stacked' : 'carousel';
+  }
+
   moveCarousel(direction: -1 | 1): void {
     const track = this.carousel.nativeElement;
     const cards = track.querySelectorAll<HTMLElement>('.project-card');
