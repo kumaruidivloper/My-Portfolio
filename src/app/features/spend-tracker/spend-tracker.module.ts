@@ -6,6 +6,7 @@ import { RouterModule } from '@angular/router';
 import { NgxChartsModule } from '@swimlane/ngx-charts';
 import { DashboardLoaderComponent } from '../../shared/dashboard-loader/dashboard-loader.component';
 import { ResponsiveTableModule } from '../../shared/responsive-table/responsive-table.module';
+import { ScrollProgressComponent } from '../../shared/scroll-progress/scroll-progress.component';
 import { ThemeDatePickerComponent } from '../../shared/theme-date-picker/theme-date-picker.component';
 import { SpendTrackerComponent } from './spend-tracker.component';
 
@@ -17,6 +18,7 @@ import { SpendTrackerComponent } from './spend-tracker.component';
     ReactiveFormsModule,
     NgxChartsModule,
     ResponsiveTableModule,
+    ScrollProgressComponent,
     DashboardLoaderComponent,
     ThemeDatePickerComponent,
     RouterModule.forChild([{ path: '', component: SpendTrackerComponent }])

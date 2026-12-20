@@ -975,7 +975,9 @@ body.dashboard-values-blurred {
         .chart-values tbody,
         .spend-chart-container,
         .edit-modal fieldset input,
+        .edit-modal fieldset select,
         .edit-modal .date-picker-trigger > span,
+        .spend-total-value,
         .spend-record-value {
             filter: blur(12px);
             transition: none;
@@ -1138,7 +1140,7 @@ body.dashboard-values-blurred:has(app-spend-tracker) {
     margin-top: 1rem;
 }
 
-.delete-transfer-details {
+:is(.delete-transfer-details, .delete-record-details) {
     display: grid;
     gap: 1rem 2rem;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -1150,19 +1152,19 @@ body.dashboard-values-blurred:has(app-spend-tracker) {
     line-height: 1.6;
 }
 
-.delete-transfer-details div {
+:is(.delete-transfer-details, .delete-record-details) div {
     background: var(--bg-color);
     border-radius: .6rem;
     box-shadow: var(--box-shadow-inset);
     padding: 1rem;
 }
 
-.delete-transfer-details dt {
+:is(.delete-transfer-details, .delete-record-details) dt {
     color: var(--light-color);
     font-size: 1.2rem;
 }
 
-.delete-transfer-details dd {
+:is(.delete-transfer-details, .delete-record-details) dd {
     color: var(--black);
     font-size: 1.5rem;
     font-weight: 600;

@@ -4,10 +4,12 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { ReactiveFormsModule } from '@angular/forms';
 import { provideRouter, RouterLink } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { By } from '@angular/platform-browser';
 import { NgxChartsModule } from '@swimlane/ngx-charts';
 import { of, Subject, throwError } from 'rxjs';
 import { DashboardLoaderComponent } from '../../shared/dashboard-loader/dashboard-loader.component';
 import { ResponsiveTableModule } from '../../shared/responsive-table/responsive-table.module';
+import { ScrollProgressComponent } from '../../shared/scroll-progress/scroll-progress.component';
 import { ConfirmationCodeService } from '../../shared/service/confirmation-code.service';
 import { ThemeDatePickerComponent } from '../../shared/theme-date-picker/theme-date-picker.component';
 import { SpendRecord, SpendTrackerService } from '../../shared/service/spend-tracker.service';
@@ -29,7 +31,7 @@ describe('SpendTrackerComponent', () => {
     service.getRecords.and.returnValue(of([record]));
     await TestBed.configureTestingModule({
       declarations: [SpendTrackerComponent],
-      imports: [CommonModule, A11yModule, ReactiveFormsModule, RouterLink, DashboardLoaderComponent, ResponsiveTableModule, NgxChartsModule, NoopAnimationsModule, ThemeDatePickerComponent],
+      imports: [CommonModule, A11yModule, ReactiveFormsModule, RouterLink, DashboardLoaderComponent, ResponsiveTableModule, ScrollProgressComponent, NgxChartsModule, NoopAnimationsModule, ThemeDatePickerComponent],
       providers: [provideRouter([]), { provide: SpendTrackerService, useValue: service },
         { provide: ConfirmationCodeService, useValue: confirmation }]
     }).compileComponents();
@@ -54,6 +56,159 @@ describe('SpendTrackerComponent', () => {
     expect(component.form.controls.amount.value).toBeNull();
   });
 
+  it('shows separate totals for each currency independently of the chart filter', () => {
+    service.getRecords.and.returnValue(of([
+      record, { ...record, Amount: 2.5, Currency: ' aud ' },
+      { ...record, Amount: 1000, Currency: 'INR' },
+      { ...record, Amount: 7, Currency: 'SGD' },
+      { ...record, Amount: 9, Currency: 'USD' },
+      { ...record, Amount: 3, Currency: '' }
+    ]));
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const cards = Array.from(host.querySelectorAll('.spend-summary-card')).map((card) => [
+      card.querySelector('p')?.textContent?.trim(), card.querySelector('strong')?.textContent?.trim()
+    ]);
+    expect(cards).toEqual([
+      ['Total spend (INR)', `₹${fixture.componentInstance.formatAmount(1000)}`],
+      ['Total spend (AUD)', 'A$15'],
+      ['Total spend (SGD)', 'S$7'],
+      ['Total spend (No currency)', '3'],
+      ['Total spend (USD)', '9']
+    ]);
+    fixture.componentInstance.selectCurrency('currency:INR');
+    fixture.detectChanges();
+    expect(host.querySelectorAll('.spend-summary-card').length).toBe(5);
+    expect(host.querySelectorAll('.spend-total-value')[1].textContent?.trim()).toBe('A$15');
+  });
+
+  it('waits for records before showing totals and reports an overflow', () => {
+    const request = new Subject<SpendRecord[]>();
+    service.getRecords.and.returnValue(request);
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.spend-summary')).toBeNull();
+    request.next([{ ...record, Amount: Number.MAX_VALUE }, { ...record, Amount: Number.MAX_VALUE }]);
+    request.complete();
+    fixture.detectChanges();
+    const cards = host.querySelectorAll('.spend-summary-card');
+    expect(cards[0].querySelector('.spend-total-value')?.textContent?.trim()).toBe('₹0');
+    expect(cards[1].querySelector('[role="status"]')?.textContent).toContain('amounts are too large');
+    expect(cards[2].querySelector('.spend-total-value')?.textContent?.trim()).toBe('S$0');
+  });
+
+  it('requires a currency selection and saves one of the offered currencies', () => {
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const currency = host.querySelector<HTMLSelectElement>('.spend-page select[formControlName="currency"]')!;
+    expect(Array.from(currency.options).map((option) => option.value)).toEqual(['', 'AUD', 'SGD', 'INR']);
+    expect(currency.value).toBe('');
+    expect(currency.validity.valueMissing).toBeTrue();
+    fixture.componentInstance.form.patchValue({ date: record.Date, place: 'Singapore', amount: record.Amount, purpose: 'Food', payment: 'Cash' });
+    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    currency.value = 'SGD';
+    currency.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.valid).toBeTrue();
+    service.addRecord.and.returnValue(of([{ ...record, Place: 'Singapore', Currency: 'SGD', 'Mode Of Payment': 'Cash' }]));
+    fixture.componentInstance.submit();
+    expect(service.addRecord).toHaveBeenCalledOnceWith({ ...record, Place: 'Singapore', Currency: 'SGD', 'Mode Of Payment': 'Cash' });
+    fixture.detectChanges();
+    expect(currency.value).toBe('');
+    expect(host.querySelectorAll('.spend-total-value')[2].textContent?.trim()).toBe('S$12.5');
+  });
+
+  it('offers places in ascending order and saves the selected place', () => {
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const place = fixture.nativeElement.querySelector('.spend-page select[formControlName="place"]') as HTMLSelectElement;
+    expect(Array.from(place.options).map((option) => option.value)).toEqual([
+      '', 'Bengaluru', 'Chennai', 'Kumbakonam', 'Mayiladuthurai', 'Singapore', 'Sydney', 'Tirunelveli'
+    ]);
+    expect(place.value).toBe('');
+    expect(place.validity.valueMissing).toBeTrue();
+    fixture.componentInstance.form.patchValue({ date: record.Date, amount: record.Amount, currency: 'AUD', purpose: 'Food', payment: 'Cash' });
+    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    place.value = 'Tirunelveli';
+    place.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.valid).toBeTrue();
+    service.addRecord.and.returnValue(of([{ ...record, Place: 'Tirunelveli', 'Mode Of Payment': 'Cash' }]));
+    fixture.componentInstance.submit();
+    expect(service.addRecord).toHaveBeenCalledOnceWith({ ...record, Place: 'Tirunelveli', 'Mode Of Payment': 'Cash' });
+    fixture.detectChanges();
+    expect(place.value).toBe('');
+  });
+
+  it('requires a payment method and saves the selected option', () => {
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const payment = fixture.nativeElement.querySelector('.spend-page select[formControlName="payment"]') as HTMLSelectElement;
+    expect(Array.from(payment.options).map((option) => option.value)).toEqual([
+      '', 'Credit card', 'Internet banking', 'Debit card', 'GPay', 'Paytm', 'Cash'
+    ]);
+    expect(payment.value).toBe('');
+    expect(payment.validity.valueMissing).toBeTrue();
+    fixture.componentInstance.form.patchValue({ date: record.Date, place: 'Singapore', amount: record.Amount, currency: 'AUD', purpose: 'Food' });
+    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    payment.value = 'GPay';
+    payment.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.valid).toBeTrue();
+    const saved = { ...record, Place: 'Singapore', 'Mode Of Payment': 'GPay' };
+    service.addRecord.and.returnValue(of([saved]));
+    fixture.componentInstance.submit();
+    expect(service.addRecord).toHaveBeenCalledOnceWith(saved);
+    fixture.detectChanges();
+    expect(payment.value).toBe('');
+  });
+
+  it('preserves an existing currency outside the offered options when editing', async () => {
+    const legacy = { ...record, Currency: 'USD' };
+    service.getRecords.and.returnValue(of([legacy]));
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    (host.querySelector('.grid-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const currency = host.querySelector<HTMLSelectElement>('.edit-modal select[formControlName="currency"]')!;
+    const place = host.querySelector<HTMLSelectElement>('.edit-modal select[formControlName="place"]')!;
+    const payment = host.querySelector<HTMLSelectElement>('.edit-modal select[formControlName="payment"]')!;
+    expect(Array.from(currency.options).map((option) => option.value)).toEqual(['', 'AUD', 'SGD', 'INR', 'USD']);
+    expect(currency.value).toBe('USD');
+    expect(Array.from(place.options).map((option) => option.value)).toEqual([
+      '', 'Bengaluru', 'Chennai', 'Kumbakonam', 'Mayiladuthurai', 'Shop', 'Singapore', 'Sydney', 'Tirunelveli'
+    ]);
+    expect(place.value).toBe('Shop');
+    expect(Array.from(payment.options).map((option) => option.value)).toEqual([
+      '', 'Credit card', 'Internet banking', 'Debit card', 'GPay', 'Paytm', 'Cash', 'Card'
+    ]);
+    expect(payment.value).toBe('Card');
+    payment.value = 'Paytm';
+    payment.dispatchEvent(new Event('change'));
+    expect(fixture.componentInstance.editForm.controls.payment.value).toBe('Paytm');
+    payment.value = 'Card';
+    payment.dispatchEvent(new Event('change'));
+    place.value = 'Sydney';
+    place.dispatchEvent(new Event('change'));
+    expect(fixture.componentInstance.editForm.controls.place.value).toBe('Sydney');
+    place.value = 'Shop';
+    place.dispatchEvent(new Event('change'));
+    currency.value = 'INR';
+    currency.dispatchEvent(new Event('change'));
+    expect(fixture.componentInstance.editForm.controls.currency.value).toBe('INR');
+    currency.value = 'USD';
+    currency.dispatchEvent(new Event('change'));
+    fixture.componentInstance.confirmationCode.setValue('12345678901234');
+    await fixture.whenStable();
+    service.updateRecord.and.returnValue(of([legacy]));
+    fixture.componentInstance.saveEdit();
+    expect(service.updateRecord).toHaveBeenCalledOnceWith(0, [legacy], legacy);
+  });
+
   it('shows an accessible icon-only back link to the portfolio', () => {
     const fixture = TestBed.createComponent(SpendTrackerComponent);
     fixture.detectChanges();
@@ -62,6 +217,45 @@ describe('SpendTrackerComponent', () => {
     expect(back.getAttribute('aria-label')).toBe('Back to portfolio');
     expect(back.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(back.textContent?.trim()).toBe('');
+  });
+
+  it('uses three columns on desktop and a single column on a narrow screen for both forms', async () => {
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    (host.querySelector('.grid-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position: fixed; left: -9999px; width: 1200px; height: 600px; transition: none;';
+    document.body.appendChild(frame);
+    try {
+      const frameDocument = frame.contentDocument!;
+      for (const style of Array.from(document.head.querySelectorAll('style'))) {
+        frameDocument.head.appendChild(style.cloneNode(true));
+      }
+      frameDocument.documentElement.style.fontSize = '10px';
+      for (const fieldset of Array.from(host.querySelectorAll('fieldset'))) {
+        frameDocument.body.appendChild(frameDocument.importNode(fieldset, true));
+      }
+      const forms = Array.from(frameDocument.querySelectorAll('fieldset'));
+      expect(forms.length).toBe(2);
+      const rowLengths = (fieldset: HTMLElement) => {
+        const rows = new Map<number, number>();
+        fieldset.querySelectorAll<HTMLElement>(':scope > label').forEach((label) => {
+          const top = Math.round(label.getBoundingClientRect().top);
+          rows.set(top, (rows.get(top) ?? 0) + 1);
+        });
+        return [...rows.values()];
+      };
+      for (const form of forms) { expect(rowLengths(form)).toEqual([3, 3]); }
+      frame.style.width = '320px';
+      await new Promise<void>((resolve) => frame.contentWindow!.requestAnimationFrame(() => resolve()));
+      expect(frame.contentWindow!.innerWidth).toBe(320);
+      for (const form of forms) { expect(rowLengths(form)).toEqual([1, 1, 1, 1, 1, 1]); }
+    } finally {
+      frame.remove();
+      fixture.destroy();
+    }
   });
 
   it('toggles saved values, charts, and both chart tooltip types without affecting unrelated tooltips', async () => {
@@ -79,27 +273,53 @@ describe('SpendTrackerComponent', () => {
       mask.set(true);
       fixture.detectChanges();
       const host = fixture.nativeElement as HTMLElement;
-      const toggle = host.querySelector<HTMLButtonElement>('.mask-toggle')!;
+      const toggle = host.querySelector<HTMLInputElement>('.mask-toggle input[role="switch"]')!;
       const value = host.querySelector('.responsive-grid-value')!;
+      const summaryValue = host.querySelector('.spend-total-value')!;
       const chart = host.querySelector('.spend-chart-container')!;
       const totals = host.querySelector('.chart-values tbody')!;
       const contents = Array.from(tooltip.children);
-      expect(toggle.getAttribute('aria-checked')).toBe('true');
-      for (const element of [value, chart, totals, ...contents]) {
+      expect(toggle.type).toBe('checkbox');
+      expect(toggle.checked).toBeTrue();
+      expect(host.querySelector('.mask-toggle .toggle-switch-thumb')).not.toBeNull();
+      for (const element of [value, summaryValue, chart, totals, ...contents]) {
         expect(getComputedStyle(element).filter).toBe('blur(12px)');
       }
       (host.querySelector('.grid-action') as HTMLButtonElement).click();
       fixture.detectChanges();
-      const editInput = host.querySelector('.edit-modal input[formControlName="place"]')!;
-      expect(getComputedStyle(editInput).filter).toBe('blur(12px)');
+      const editInput = host.querySelector('.edit-modal input[formControlName="purpose"]')!;
+      const editPlace = host.querySelector('.edit-modal select[formControlName="place"]')!;
+      const editCurrency = host.querySelector('.edit-modal select[formControlName="currency"]')!;
+      const editPayment = host.querySelector('.edit-modal select[formControlName="payment"]')!;
+      for (const element of [editInput, editPlace, editCurrency, editPayment]) {
+        expect(getComputedStyle(element).filter).toBe('blur(12px)');
+      }
       toggle.click();
       fixture.detectChanges();
-      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      expect(toggle.checked).toBeFalse();
       await new Promise((resolve) => setTimeout(resolve, 250));
-      for (const element of [value, chart, totals, editInput, ...contents]) {
+      for (const element of [value, summaryValue, chart, totals, editInput, editPlace, editCurrency, editPayment, ...contents]) {
         expect(getComputedStyle(element).filter).toBe('none');
       }
-      mask.set(true);
+      toggle.click();
+      fixture.detectChanges();
+      expect(toggle.checked).toBeTrue();
+      expect(getComputedStyle(value).filter).toBe('blur(12px)');
+      (host.querySelector('.modal-close') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      (host.querySelector('.grid-action.delete-action') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const deleteValues = Array.from(host.querySelectorAll('.delete-record-details .spend-record-value'));
+      expect(deleteValues.length).toBe(6);
+      for (const element of deleteValues) {
+        expect(getComputedStyle(element).filter).toBe('blur(12px)');
+      }
+      toggle.click();
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      for (const element of deleteValues) {
+        expect(getComputedStyle(element).filter).toBe('none');
+      }
       fixture.destroy();
       tracker.remove();
       await new Promise((resolve) => setTimeout(resolve, 250));
@@ -195,14 +415,17 @@ describe('SpendTrackerComponent', () => {
   it('keeps the input appearance unchanged on focus', () => {
     const fixture = TestBed.createComponent(SpendTrackerComponent);
     fixture.detectChanges();
-    const input = fixture.nativeElement.querySelector('input[formControlName="place"]') as HTMLInputElement;
-    input.style.transition = 'none';
-    const background = getComputedStyle(input).backgroundColor;
-    const shadow = getComputedStyle(input).boxShadow;
-    input.focus();
-    expect(getComputedStyle(input).outlineStyle).toBe('none');
-    expect(getComputedStyle(input).backgroundColor).toBe(background);
-    expect(getComputedStyle(input).boxShadow).toBe(shadow);
+    const input = fixture.nativeElement.querySelector('input[formControlName="purpose"]') as HTMLInputElement;
+    const select = fixture.nativeElement.querySelector('select[formControlName="currency"]') as HTMLSelectElement;
+    for (const field of [input, select]) {
+      field.style.transition = 'none';
+      const background = getComputedStyle(field).backgroundColor;
+      const shadow = getComputedStyle(field).boxShadow;
+      field.focus();
+      expect(getComputedStyle(field).outlineStyle).toBe('none');
+      expect(getComputedStyle(field).backgroundColor).toBe(background);
+      expect(getComputedStyle(field).boxShadow).toBe(shadow);
+    }
   });
 
   it('sizes the tracker to its content and scrolls when it exceeds the viewport', () => {
@@ -238,6 +461,36 @@ describe('SpendTrackerComponent', () => {
       root.style.fontSize = originalFontSize;
       root.style.transition = originalTransition;
     }
+  });
+
+  it('shows progress for the tracker scroll container and keeps the bar at the top', () => {
+    service.getRecords.and.returnValue(of([]));
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const content = host.querySelector<HTMLElement>('.spend-content')!;
+    const progress = fixture.debugElement.query(By.directive(ScrollProgressComponent)).componentInstance as ScrollProgressComponent;
+    const bar = host.querySelector<HTMLElement>('.scroll-progress')!;
+    const fill = bar.querySelector<HTMLElement>('.scroll-progress-fill')!;
+    expect(progress.scrollContainer).toBe(host);
+    expect(progress.resizeTarget).toBe(content);
+    expect(fill.style.transform).toBe('scaleX(0)');
+
+    const extraContent = document.createElement('div');
+    extraContent.style.height = `${window.innerHeight * 2}px`;
+    content.appendChild(extraContent);
+    host.scrollTop = host.scrollHeight;
+    host.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(host.scrollTop).toBeGreaterThan(0);
+    expect(fill.style.transform).toBe('scaleX(1)');
+    expect(bar.getBoundingClientRect().top).toBe(0);
+
+    host.scrollTop = 0;
+    host.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(fill.style.transform).toBe('scaleX(0)');
+    fixture.destroy();
   });
 
   it('groups all records by each selected field without mixing currencies', () => {
@@ -434,6 +687,7 @@ describe('SpendTrackerComponent', () => {
     component.saveEdit();
     expect(component.selectedCurrency).toBe('currency:USD');
     expect(component.charts[0].data).toEqual([{ name: '02/01/2026', value: 25 }]);
+    expect(component.spendTotals.find((total) => total.currency === 'USD')?.value).toBe('25');
     component.requestDelete(1);
     component.confirmationCode.setValue('12345678901234');
     await fixture.whenStable();
@@ -441,6 +695,7 @@ describe('SpendTrackerComponent', () => {
     component.deleteRecord();
     expect(component.selectedCurrency).toBe('all');
     expect(component.charts[0].data).toEqual([{ name: '02/01/2026', value: 12.5 }]);
+    expect(component.spendTotals.some((total) => total.currency === 'USD')).toBeFalse();
   });
 
   it('does not submit incomplete or negative values', () => {
@@ -488,7 +743,7 @@ describe('SpendTrackerComponent', () => {
     expect(component.records[1].Place).toBe('Updated');
   });
 
-  it('centers the content-sized edit dialog and scrolls it when needed', () => {
+  it('centers content-sized edit and delete dialogs and scrolls them when needed', () => {
     const fixture = TestBed.createComponent(SpendTrackerComponent);
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.grid-action') as HTMLButtonElement).click();
@@ -513,7 +768,19 @@ describe('SpendTrackerComponent', () => {
     fixture.detectChanges();
     const deleteDialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
     expect(deleteDialog.classList.contains('edit-modal')).toBeFalse();
-    expect(parseFloat(getComputedStyle(deleteDialog).maxHeight)).toBeCloseTo(window.innerHeight * .9, 0);
+    const deleteBounds = deleteDialog.getBoundingClientRect();
+    expect(deleteBounds.height).toBeLessThan(window.innerHeight);
+    expect(Math.abs(deleteBounds.top - (window.innerHeight - deleteBounds.bottom))).toBeLessThan(2);
+    const confirmation = deleteDialog.querySelector<HTMLElement>('.confirmation-field')!;
+    confirmation.style.display = 'none';
+    expect(deleteDialog.getBoundingClientRect().height).toBeLessThan(deleteBounds.height - 10);
+    confirmation.style.display = '';
+    const extraContent = document.createElement('div');
+    extraContent.style.height = `${window.innerHeight * 2}px`;
+    deleteDialog.appendChild(extraContent);
+    expect(deleteDialog.getBoundingClientRect().height).toBeLessThan(window.innerHeight);
+    deleteDialog.scrollTop = 100;
+    expect(deleteDialog.scrollTop).toBeGreaterThan(0);
   });
 
   it('uses themed raised and focused styles for edit dialog controls', async () => {
@@ -561,6 +828,52 @@ describe('SpendTrackerComponent', () => {
     }
   });
 
+  it('uses matching themed actions in the delete dialog and requires confirmation', async () => {
+    const fixture = TestBed.createComponent(SpendTrackerComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    (host.querySelector('.grid-action.delete-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const dialog = host.querySelector<HTMLElement>('[role="dialog"]')!;
+    const cancel = dialog.querySelector<HTMLButtonElement>('.modal-actions button:not(.delete-confirm)')!;
+    const remove = dialog.querySelector<HTMLButtonElement>('.delete-confirm')!;
+    expect(dialog.getAttribute('aria-describedby')).toBe('spend-delete-description');
+    expect(dialog.querySelector('#spend-delete-description')?.textContent).toContain('This cannot be undone.');
+    expect(remove.disabled).toBeTrue();
+    expect(remove.textContent).toContain('Delete spend record');
+    expect(cancel.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(remove.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    const actions = dialog.querySelector<HTMLElement>('.modal-actions')!;
+    expect(Math.abs(actions.getBoundingClientRect().right - remove.getBoundingClientRect().right)).toBeLessThan(2);
+
+    fixture.componentInstance.confirmationCode.setValue('12345678901234');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(remove.disabled).toBeFalse();
+    [cancel, remove].forEach((button) => button.style.transition = 'none');
+    host.style.setProperty('--box-shadow', 'rgb(10, 20, 30) 1px 1px 1px');
+    for (const [background, foreground, accent] of [
+      ['rgb(240, 240, 240)', 'rgb(30, 30, 30)', 'rgb(0, 100, 50)'],
+      ['rgb(30, 30, 30)', 'rgb(240, 240, 240)', 'rgb(100, 220, 150)']
+    ]) {
+      host.style.setProperty('--bg-color', background);
+      host.style.setProperty('--black', foreground);
+      host.style.setProperty('--green', accent);
+      for (const button of [cancel, remove]) {
+        expect(getComputedStyle(button).backgroundColor).toBe(background);
+        expect(getComputedStyle(button).boxShadow).toContain('rgb(10, 20, 30)');
+      }
+      expect(getComputedStyle(cancel).color).toBe(foreground);
+      expect(getComputedStyle(remove).color).toBe(accent);
+    }
+
+    service.deleteRecord.and.returnValue(of([]));
+    remove.click();
+    expect(service.deleteRecord).toHaveBeenCalledOnceWith(0, [record]);
+    fixture.detectChanges();
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it('does not delete without a correct code and resets verification when cancelled', async () => {
     const fixture = TestBed.createComponent(SpendTrackerComponent);
     fixture.detectChanges();
@@ -589,7 +902,8 @@ describe('SpendTrackerComponent', () => {
 
   it('targets the original record when deleting from a later sorted page', async () => {
     const records = Array.from({ length: 7 }, (_, index) => ({
-      ...record, Date: `2026-01-0${index + 1}`, Place: `Shop ${index + 1}`
+      ...record, Date: `2026-01-0${index + 1}`, Place: `Shop ${index + 1}`, Amount: index + 10.5,
+      Currency: `CUR${index}`, 'Spend Purpose': `Purpose ${index}`, 'Mode Of Payment': `Payment ${index}`
     }));
     service.getRecords.and.returnValue(of(records));
     const fixture = TestBed.createComponent(SpendTrackerComponent);
@@ -600,6 +914,13 @@ describe('SpendTrackerComponent', () => {
     (host.querySelector('.delete-action') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.deletingIndex).toBe(1);
+    const details = Array.from(host.querySelectorAll('.delete-record-details > div')).map((item) => [
+      item.querySelector('dt')?.textContent?.trim(), item.querySelector('dd')?.textContent?.trim()
+    ]);
+    expect(details).toEqual([
+      ['Date', '02/01/2026'], ['Place', 'Shop 2'], ['Amount', '11.5'],
+      ['Currency', 'CUR1'], ['Spend purpose', 'Purpose 1'], ['Mode of payment', 'Payment 1']
+    ]);
     fixture.componentInstance.confirmationCode.setValue('12345678901234');
     await fixture.whenStable();
     service.deleteRecord.and.returnValue(of(records.filter((_, index) => index !== 1)));

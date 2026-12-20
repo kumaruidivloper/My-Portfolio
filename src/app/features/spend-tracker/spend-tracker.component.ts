@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DestroyRef, HostListener, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, HostListener, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { finalize, Observable } from 'rxjs';
@@ -50,6 +50,10 @@ function currencyValue(record: SpendRecord): string {
   return `currency:${record.Currency.trim().toUpperCase()}`;
 }
 
+function includeExistingOption(options: readonly string[], value: string): readonly string[] {
+  return value && !options.includes(value) ? [...options, value] : options;
+}
+
 function createSpendForm() {
   return new FormGroup({
     date: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -69,6 +73,7 @@ function createSpendForm() {
 })
 export class SpendTrackerComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  readonly scrollContainer = inject(ElementRef<HTMLElement>).nativeElement;
   readonly valueMask = inject(ValueMaskService);
   readonly form = createSpendForm();
   readonly editForm = createSpendForm();
@@ -78,12 +83,35 @@ export class SpendTrackerComponent implements OnInit {
   readonly chartTypes = CHART_TYPE_OPTIONS;
   readonly legendPosition = LegendPosition.Below;
   readonly groupings = SPEND_GROUPINGS;
+  readonly spendCurrencies: readonly string[] = ['AUD', 'SGD', 'INR'];
+  readonly spendPlaces: readonly string[] = ['Bengaluru', 'Chennai', 'Kumbakonam', 'Mayiladuthurai', 'Singapore', 'Sydney', 'Tirunelveli'];
+  readonly spendPaymentMethods: readonly string[] = ['Credit card', 'Internet banking', 'Debit card', 'GPay', 'Paytm', 'Cash'];
   readonly formatAxis = formatCompactAxisValue;
   readonly formatDate = formatSpendDate;
   readonly formatAmount = (amount: number) => new Intl.NumberFormat(undefined, { maximumSignificantDigits: 15 }).format(amount);
   chartType: ChartType = 'bar';
   chartGrouping: SpendGrouping = 'Date';
   selectedCurrency = ALL_CURRENCIES;
+  private readonly buildTotals = memoizeLast((records: SpendRecord[]) => {
+    const symbols = new Map([['INR', '₹'], ['AUD', 'A$'], ['SGD', 'S$']]);
+    const totals = new Map([...symbols.keys()].map((currency) => [currency, 0]));
+    for (const record of records) {
+      const currency = currencyValue(record).slice('currency:'.length);
+      totals.set(currency, (totals.get(currency) ?? 0) + record.Amount);
+    }
+    const currencies = [
+      ...symbols.keys(),
+      ...[...totals.keys()].filter((currency) => !symbols.has(currency)).sort((a, b) => a.localeCompare(b))
+    ];
+    return currencies.map((currency) => {
+      const amount = totals.get(currency)!;
+      return {
+        currency,
+        label: currency || 'No currency',
+        value: Number.isFinite(amount) ? `${symbols.get(currency) ?? ''}${this.formatAmount(amount)}` : null
+      };
+    });
+  });
   private readonly buildCurrencyOptions = memoizeLast((records: SpendRecord[]) =>
     [
       { value: ALL_CURRENCIES, label: 'All currencies' },
@@ -185,6 +213,22 @@ export class SpendTrackerComponent implements OnInit {
   }
 
   get currencyOptions() { return this.buildCurrencyOptions(this.records); }
+  get spendTotals() { return this.buildTotals(this.records); }
+  get editCurrencyOptions(): readonly string[] {
+    const currency = this.editingIndex === null ? '' : this.records[this.editingIndex].Currency;
+    return includeExistingOption(this.spendCurrencies, currency);
+  }
+  get editPlaceOptions(): readonly string[] {
+    const place = this.editingIndex === null ? '' : this.records[this.editingIndex].Place;
+    const options = includeExistingOption(this.spendPlaces, place);
+    return options === this.spendPlaces
+      ? options
+      : [...options].sort((a, b) => a.trim().localeCompare(b.trim(), undefined, { sensitivity: 'base' }));
+  }
+  get editPaymentOptions(): readonly string[] {
+    const payment = this.editingIndex === null ? '' : this.records[this.editingIndex]['Mode Of Payment'];
+    return includeExistingOption(this.spendPaymentMethods, payment);
+  }
   get charts() { return this.buildCharts(this.records, this.selectedCurrency, this.chartGrouping); }
   get combinedChart() { return this.buildCombinedChart(this.charts, this.chartGrouping); }
   get showCombinedChart(): boolean {

@@ -1,11 +1,37 @@
 <main class="spend-page">
-  <div class="spend-content">
+  <div class="spend-content" #spendContent>
+    <app-scroll-progress [scrollContainer]="scrollContainer" [resizeTarget]="spendContent"></app-scroll-progress>
     <div class="spend-toolbar">
       <a routerLink="/" class="back-link" aria-label="Back to portfolio" title="Back to portfolio">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h12"></path></svg>
       </a>
-      <button type="button" class="mask-toggle" role="switch" aria-label="Mask spend values" [attr.aria-checked]="valueMask.enabled()"
-        (click)="valueMask.set(!valueMask.enabled())">Mask spend values: {{ valueMask.enabled() ? 'On' : 'Off' }}</button>
+      <label class="mask-toggle">
+        <span>Mask spend values</span>
+        <span class="dashboard-blur-setting">
+          <span class="dashboard-blur-option">
+            <input #maskSwitch type="checkbox" role="switch" [checked]="valueMask.enabled()"
+              (change)="valueMask.set(maskSwitch.checked)">
+            <span class="toggle-switch" aria-hidden="true">
+              <svg class="dashboard-blur-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+                @if (!valueMask.enabled()) {
+                  <path d="M4 4 20 20"></path>
+                }
+              </svg>
+              <span class="toggle-switch-thumb">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                  @if (valueMask.enabled()) {
+                    <path d="M4 4 20 20"></path>
+                  }
+                </svg>
+              </span>
+            </span>
+          </span>
+        </span>
+      </label>
     </div>
     <section class="panel" aria-labelledby="spend-title">
       <h1 id="spend-title">Spend tracker</h1>
@@ -17,15 +43,54 @@
         <p class="error" role="alert">{{ loadError }}</p>
         <button type="button" (click)="load()">Try again</button>
       } @else {
+        <div class="spend-summary" aria-label="Spend totals by currency">
+          @for (total of spendTotals; track total.currency) {
+            <article class="spend-summary-card">
+              @if (total.value === null) {
+                <strong class="spend-total-error" role="status">Total unavailable: amounts are too large.</strong>
+              } @else {
+                <strong class="spend-total-value">{{ total.value }}</strong>
+              }
+              <p>Total spend ({{ total.label }})</p>
+            </article>
+          }
+        </div>
         <form [formGroup]="form" (ngSubmit)="submit()">
           <h2>Add a spend record</h2>
           <fieldset [disabled]="saving">
             <label>Date <app-theme-date-picker dateDisplay="numeric" ariaLabel="Spend date" formControlName="date"></app-theme-date-picker></label>
-            <label>Place <input type="text" formControlName="place" required></label>
+            <label>Place
+              <span class="select-control">
+                <select formControlName="place" required>
+                  <option value="" disabled>Select place</option>
+                  @for (place of spendPlaces; track place) {
+                    <option [value]="place">{{ place }}</option>
+                  }
+                </select>
+              </span>
+            </label>
             <label>Amount <input type="number" formControlName="amount" min="0" step="any" required></label>
-            <label>Currency <input type="text" formControlName="currency" placeholder="AUD" required></label>
+            <label>Currency
+              <span class="select-control">
+                <select formControlName="currency" required>
+                  <option value="" disabled>Select currency</option>
+                  @for (currency of spendCurrencies; track currency) {
+                    <option [value]="currency">{{ currency }}</option>
+                  }
+                </select>
+              </span>
+            </label>
             <label>Spend purpose <input type="text" formControlName="purpose" required></label>
-            <label>Mode of payment <input type="text" formControlName="payment" required></label>
+            <label>Mode of payment
+              <span class="select-control">
+                <select formControlName="payment" required>
+                  <option value="" disabled>Select payment method</option>
+                  @for (payment of spendPaymentMethods; track payment) {
+                    <option [value]="payment">{{ payment }}</option>
+                  }
+                </select>
+              </span>
+            </label>
           </fieldset>
           @if (form.invalid && form.touched) {
             <p class="error" role="alert">Complete all fields and enter a non-negative amount.</p>
@@ -173,6 +238,7 @@
 @if (editingIndex !== null || deletingIndex !== null) {
   <div class="modal-backdrop" (click)="closeDialog()">
     <section class="modal" [class.edit-modal]="editingIndex !== null" role="dialog" aria-modal="true" aria-labelledby="spend-dialog-title"
+      [attr.aria-describedby]="deletingIndex !== null ? 'spend-delete-description' : null"
       cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()">
       <header class="modal-heading">
         <h2 id="spend-dialog-title">{{ deletingIndex !== null ? 'Delete spend record' : 'Edit spend record' }}</h2>
@@ -182,11 +248,38 @@
         <form [formGroup]="editForm" (ngSubmit)="saveEdit()">
           <fieldset [disabled]="saving">
             <label>Date <app-theme-date-picker dateDisplay="numeric" ariaLabel="Spend date" formControlName="date"></app-theme-date-picker></label>
-            <label>Place <input type="text" formControlName="place" required></label>
+            <label>Place
+              <span class="select-control">
+                <select formControlName="place" required>
+                  <option value="" disabled>Select place</option>
+                  @for (place of editPlaceOptions; track place) {
+                    <option [value]="place">{{ place }}</option>
+                  }
+                </select>
+              </span>
+            </label>
             <label>Amount <input type="number" formControlName="amount" min="0" step="any" required></label>
-            <label>Currency <input type="text" formControlName="currency" required></label>
+            <label>Currency
+              <span class="select-control">
+                <select formControlName="currency" required>
+                  <option value="" disabled>Select currency</option>
+                  @for (currency of editCurrencyOptions; track currency) {
+                    <option [value]="currency">{{ currency }}</option>
+                  }
+                </select>
+              </span>
+            </label>
             <label>Spend purpose <input type="text" formControlName="purpose" required></label>
-            <label>Mode of payment <input type="text" formControlName="payment" required></label>
+            <label>Mode of payment
+              <span class="select-control">
+                <select formControlName="payment" required>
+                  <option value="" disabled>Select payment method</option>
+                  @for (payment of editPaymentOptions; track payment) {
+                    <option [value]="payment">{{ payment }}</option>
+                  }
+                </select>
+              </span>
+            </label>
           </fieldset>
           @if (editForm.invalid && editForm.touched) {
             <p class="error" role="alert">Complete all fields and enter a non-negative amount.</p>
@@ -205,13 +298,27 @@
           </div>
         </form>
       } @else if (deletingIndex !== null) {
-        <p>Delete the spend record for <span class="spend-record-value">{{ formatDate(records[deletingIndex].Date) }}, {{ records[deletingIndex].Place }}</span>? This cannot be undone.</p>
+        <p id="spend-delete-description">Delete this spend record? This cannot be undone.</p>
+        <dl class="delete-record-details">
+          <div><dt>Date</dt><dd><span class="spend-record-value">{{ formatDate(records[deletingIndex].Date) }}</span></dd></div>
+          <div><dt>Place</dt><dd><span class="spend-record-value">{{ records[deletingIndex].Place }}</span></dd></div>
+          <div><dt>Amount</dt><dd><span class="spend-record-value">{{ formatAmount(records[deletingIndex].Amount) }}</span></dd></div>
+          <div><dt>Currency</dt><dd><span class="spend-record-value">{{ records[deletingIndex].Currency }}</span></dd></div>
+          <div><dt>Spend purpose</dt><dd><span class="spend-record-value">{{ records[deletingIndex]['Spend Purpose'] }}</span></dd></div>
+          <div><dt>Mode of payment</dt><dd><span class="spend-record-value">{{ records[deletingIndex]['Mode Of Payment'] }}</span></dd></div>
+        </dl>
         <ng-container [ngTemplateOutlet]="codeEntry"></ng-container>
         <ng-container [ngTemplateOutlet]="dialogError"></ng-container>
-        <div class="modal-actions">
-          <button type="button" [disabled]="saving" (click)="closeDialog()">Cancel</button>
-          <button type="button" class="delete-confirm" [disabled]="saving || !confirmed || !!saveError" (click)="deleteRecord()">{{ saving ? 'Deleting…' : 'Delete record' }}</button>
-        </div>
+        <footer class="modal-actions">
+          <button type="button" [disabled]="saving" (click)="closeDialog()">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            Cancel
+          </button>
+          <button type="button" class="delete-confirm" [disabled]="saving || !confirmed || !!saveError" (click)="deleteRecord()">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 001 1h8a1 1 0 001-1l1-12M9 7V4h6v3"></path></svg>
+            {{ saving ? 'Deleting…' : isCodeVerifying ? 'Verifying…' : 'Delete spend record' }}
+          </button>
+        </footer>
       }
     </section>
   </div>

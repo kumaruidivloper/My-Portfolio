@@ -72,7 +72,7 @@ Dashboard access and edit/delete confirmations require the configured 14-digit c
 
 My Access loads bank and account records from the configured MockAPI access-details resource. Sensitive-looking values are masked until individually revealed. It requires the 14-digit code in production and, by default, in local development. This is a client-side gate, not server-side authorization; do not use it to protect real credentials.
 
-Spend Tracker uses the same access-code and encryption-key flow as the protected pages. Enter a date, place, amount, currency, purpose, and payment method to add a record; the table displays all saved records. On the first submission it creates a separate `bank` resource and uses the ID assigned by MockAPI (not necessarily 6); later submissions reload that resource and append to its `spendRecords` array. The bank schema must retain the `name`, `title`, `description`, `type`, and `spendRecords` fields. Existing bank resources are not intentionally changed. MockAPI's read-then-write updates are not atomic, so avoid simultaneous submissions from different sessions. After a save error, reload and check the table before retrying, as the server may have accepted the request. Like the other protected pages, this client-side gate is not server-side authorization.
+Spend Tracker uses the same access-code and encryption-key flow as the protected pages. Enter a date, place, amount, currency, purpose, and payment method to add a record; the table displays all saved records. New records offer fixed lists of places and payment methods and AUD, SGD, or INR; existing records retain other values when edited. On the first submission it creates a separate `bank` resource and uses the ID assigned by MockAPI (not necessarily 6); later submissions reload that resource and append to its `spendRecords` array. The bank schema must retain the `name`, `title`, `description`, `type`, and `spendRecords` fields. Existing bank resources are not intentionally changed. MockAPI's read-then-write updates are not atomic, so avoid simultaneous submissions from different sessions. After a save error, reload and check the table before retrying, as the server may have accepted the request. Like the other protected pages, this client-side gate is not server-side authorization.
 
 The Spend Tracker uses the dashboard's sortable, paginated responsive grid, initially sorted by newest date. Edit and delete require the existing 14-digit confirmation code. Before either change, the tracker reloads the records and rejects the change if the list has changed since the dialog opened; reload and check the grid before retrying.
 
@@ -80,7 +80,9 @@ Spend dates are displayed as `DD/MM/YYYY` in the date picker, table and chart; r
 
 The spend edit dialog fits its content and scrolls internally when its fields do not fit on screen. Its close, cancel and save controls use the theme's raised and inset button styles.
 
-The Spend Tracker panel grows with its content; the page scrolls only when the content exceeds the available screen height.
+The Spend Tracker panel grows with its content; the page scrolls only when the content exceeds the available screen height, with a progress bar at the top.
+
+Spend totals appear above the form, separately for INR, AUD, SGD and any other recorded currencies. Amounts are not converted or combined across currencies.
 
 Spend values are masked by default. Use the mask switch in the access prompt or the tracker toolbar to reveal or hide saved values, charts, and chart tooltips. Masking is a visual privacy aid, not data encryption or access control.
 
