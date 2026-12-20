@@ -8,6 +8,7 @@ import { ACCESS_DETAILS_URL } from '../service/api-resource-urls';
 import { MyAccessDataService } from '../shared/service/my-access-data.service';
 import { PfDataService } from '../shared/service/pf-data.service';
 import { TotalBalanceService } from '../shared/service/total-balance.service';
+import { SpendTrackerService } from '../shared/service/spend-tracker.service';
 
 describe('ApiEncryptionInterceptor', () => {
   let client: HttpClient;
@@ -141,6 +142,47 @@ describe('ApiEncryptionInterceptor', () => {
     await expectAsync(saving)
       .toBeRejectedWithError('Load encrypted API data with the correct encryption key before saving.');
     http.expectNone(ACCESS_DETAILS_URL);
+  });
+
+  it('encrypts spend records on creation and appends through the encrypted resource', async () => {
+    const url = 'https://64b76091df0839c97e168d79.mockapi.io/bank';
+    const service = TestBed.inject(SpendTrackerService);
+    const record = {
+      Date: '2026-01-02', Place: 'Private Shop', Amount: 12.5, Currency: 'AUD',
+      'Spend Purpose': 'Food', 'Mode Of Payment': 'Card'
+    };
+    const encryptFields = encryption.encryptFields.bind(encryption);
+    let writeReady!: () => void;
+    spyOn(encryption, 'encryptFields').and.callFake(async (value) => {
+      const encrypted = await encryptFields(value);
+      writeReady();
+      return encrypted;
+    });
+
+    let ready = new Promise<void>((resolve) => writeReady = resolve);
+    const creating = firstValueFrom(service.addRecord(record));
+    http.expectOne(url).flush([{ id: '2', value: 'enc:AgICAgICAgICAgICWNUNrPdLtCS6pfBXPJSJrIneV/8=' }]);
+    await ready;
+    await Promise.resolve();
+    const create = http.expectOne(url);
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body.spendRecords[0].Place).toMatch(/^enc:/);
+    expect(JSON.stringify(create.request.body)).not.toContain('Private Shop');
+    const stored = { ...create.request.body, id: '6' };
+    create.flush(stored);
+    expect(await creating).toEqual([record]);
+
+    ready = new Promise<void>((resolve) => writeReady = resolve);
+    const appending = firstValueFrom(service.addRecord(record));
+    http.expectOne(url).flush([stored]);
+    await ready;
+    await Promise.resolve();
+    const update = http.expectOne(`${url}/6`);
+    expect(update.request.method).toBe('PUT');
+    expect(update.request.body.spendRecords.length).toBe(2);
+    expect(update.request.body.spendRecords[1].Amount).toMatch(/^enc:/);
+    update.flush(update.request.body);
+    expect(await appending).toEqual([record, record]);
   });
 
   it('does not encrypt requests to unrelated hosts', () => {

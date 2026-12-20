@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { CanMatch, Route, Router, UrlSegment, UrlTree } from '@angular/router';
 import { environment } from '../../environments/environment';
 
-export type ProtectedDestination = 'dashboard' | 'my-access';
+export type ProtectedDestination = 'dashboard' | 'my-access' | 'spend-tracker';
 
 @Injectable({
   providedIn: 'root'

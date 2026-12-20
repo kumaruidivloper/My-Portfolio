@@ -45,4 +45,18 @@ describe('ApiKeyGuard', () => {
     expect(redirect.toString()).toBe('/');
     expect(encryption.hasPassphrase).toBeFalse();
   });
+
+  it('requests the spend tracker key for a direct navigation', async () => {
+    const targets: (string | null)[] = [];
+    guard.requested$.subscribe((value) => targets.push(value));
+    const result = guard.canMatch({ path: 'spend-tracker' });
+    expect(targets.at(-1)).toBe('spend-tracker');
+    if (typeof result === 'boolean') {
+      fail('Expected a pending key request.');
+      return;
+    }
+    const allowed = firstValueFrom(result);
+    guard.unlock('runtime test key');
+    expect(await allowed).toBeTrue();
+  });
 });

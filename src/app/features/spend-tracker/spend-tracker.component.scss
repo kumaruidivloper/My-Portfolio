@@ -1,0 +1,127 @@
+:host {
+  background: var(--bg-color);
+  color: var(--black);
+  inset: 0 0 auto;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  position: fixed;
+  z-index: 1001;
+}
+
+:host::before {
+  background: var(--bg-color);
+  content: '';
+  inset: 0;
+  position: fixed;
+  z-index: -1;
+}
+
+.spend-page { padding: 7rem 3rem 3rem; }
+.spend-content { margin: auto; max-width: 110rem; }
+.spend-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; margin-bottom: 2rem; }
+.spend-page, .spend-content, .panel, .spend-chart, .spend-chart-visual, .spend-chart-container { transition: none; }
+.back-link, button {
+  background: var(--bg-color);
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: var(--box-shadow);
+  color: var(--green);
+  cursor: pointer;
+  display: inline-block;
+  font-size: 1.5rem;
+  padding: 1.2rem 1.8rem;
+}
+.back-link {
+  align-items: center;
+  background: transparent;
+  border-radius: 2.6rem;
+  color: var(--black);
+  display: inline-flex;
+  height: 5.1rem;
+  justify-content: center;
+  padding: .8rem 1.6rem;
+  width: 6.7rem;
+}
+.mask-toggle { font-size: 1.4rem; }
+.back-link svg { fill: none; flex: 0 0 3.5rem; height: 3.5rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 3.5rem; }
+.back-link:hover, button:hover:not(:disabled) { box-shadow: var(--box-shadow-inset); }
+.back-link:hover { color: var(--green); }
+button:disabled { cursor: not-allowed; opacity: .55; }
+button:focus-visible, .back-link:focus-visible { outline: .2rem solid var(--green); outline-offset: .2rem; }
+.panel { border-radius: 1.2rem; box-shadow: var(--box-shadow); min-height: 0; padding: 2.5rem; }
+h1 { color: var(--green); font-size: 2.4rem; }
+h2 { font-size: 1.8rem; }
+.intro { color: var(--light-color); font-size: 1.5rem; margin: 1rem 0 2rem; }
+fieldset { border: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); margin: 1.5rem 0; }
+label { display: grid; font-size: 1.4rem; gap: .6rem; }
+input { background: var(--bg-color); border: 0; border-radius: .7rem; box-shadow: var(--box-shadow-inset); color: var(--black); font: inherit; min-width: 0; padding: 1rem; }
+.error, .message { font-size: 1.4rem; margin: 1rem 0; }
+.error { color: #d33; }
+.message { color: var(--green); }
+.records-heading { margin-top: 3rem; }
+.spend-chart { border-radius: 1rem; box-shadow: var(--box-shadow); margin-top: 3rem; min-width: 0; padding: 2rem; }
+.spend-chart-header { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between; }
+.spend-chart-header p { color: var(--light-color); font-size: 1.3rem; margin-top: .5rem; }
+.spend-chart-controls { display: flex; flex-wrap: wrap; gap: 1rem; max-width: 100%; }
+.spend-chart-controls app-theme-select { min-width: 12rem; }
+.currency-chart { min-height: 0; min-width: 0; padding: 0; margin-top: 2rem; }
+.currency-chart h3 { font-size: 1.6rem; }
+.spend-chart-visual { background: var(--bg-color); border-radius: 1.4rem; box-shadow: var(--box-shadow-inset); margin-top: 1.5rem; min-width: 0; padding: 1.2rem; }
+.spend-chart-container { height: min(52vh, 42rem); min-height: 28rem; }
+.spend-chart-container.has-pie-legend { margin-bottom: 9rem; }
+.chart-status { color: var(--light-color); font-size: 1.4rem; margin: 2rem 0; }
+.chart-values { color: var(--black); font-size: 1.4rem; margin-top: 1.5rem; min-height: 0; padding: 0; }
+.chart-values h4 { color: var(--green); font-size: 1.5rem; }
+.chart-values table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
+.chart-values th, .chart-values td { border-bottom: var(--border); overflow-wrap: anywhere; padding: 1rem; text-align: left; }
+.chart-values th { color: var(--green); }
+.grid-action {
+  align-items: center;
+  border-radius: 50%;
+  display: inline-flex;
+  height: 4rem;
+  justify-content: center;
+  padding: 1rem;
+  width: 4rem;
+}
+.grid-action svg { fill: none; height: 1.8rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 1.8rem; }
+.delete-action, .delete-confirm { background: var(--table-delete-background, #fdecea); color: var(--table-delete-color, #c0392b); }
+:host-context(body.active), :host-context(body.night) { --table-delete-background: color-mix(in srgb, #ff8a80 10%, var(--bg-color)); --table-delete-color: #ff8a80; }
+.modal-backdrop { align-items: center; background: rgba(0, 0, 0, .6); display: flex; inset: 0; justify-content: center; padding: 2rem; position: fixed; z-index: 1002; }
+.modal { background: var(--bg-color); border-radius: 1.2rem; box-shadow: var(--box-shadow); font-size: 1.5rem; max-height: 90vh; max-width: 70rem; overflow-y: auto; padding: 2.5rem; width: 100%; }
+.edit-modal { box-sizing: border-box; min-height: 0; max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overscroll-behavior: contain; transition: none; }
+.modal-heading { align-items: center; display: flex; gap: 1rem; justify-content: space-between; margin-bottom: 2rem; }
+.modal-heading .modal-close {
+  align-items: center;
+  border-radius: 50%;
+  color: var(--black);
+  display: inline-flex;
+  flex: 0 0 4rem;
+  font-size: 2.8rem;
+  height: 4rem;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  width: 4rem;
+}
+.modal-heading .modal-close:not(:disabled):is(:hover, :focus-visible, :active) { box-shadow: var(--box-shadow-inset); color: var(--green); }
+.confirmation-field { margin: 2rem 0 1rem; }
+.confirmation-field small { color: var(--light-color); }
+.confirmation-field small.error { color: #d33; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
+.edit-modal .modal-actions { justify-content: flex-end; }
+.edit-modal .modal-actions button {
+  align-items: center;
+  border-radius: 2rem;
+  color: var(--black);
+  display: inline-flex;
+  font-size: 1.4rem;
+  gap: .5rem;
+  justify-content: center;
+  padding: 1rem 1.8rem;
+}
+.edit-modal .modal-actions .save-action { color: var(--green); }
+.edit-modal .modal-actions button:not(:disabled):is(:hover, :focus-visible, :active) { box-shadow: var(--box-shadow-inset); color: var(--green); }
+.edit-modal .modal-actions svg { fill: none; flex: none; height: 1.1em; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 1.1em; }
+@media (max-width: 600px) { .spend-page { padding: 5rem 1.5rem 2rem; } .panel { padding: 1.8rem; } }

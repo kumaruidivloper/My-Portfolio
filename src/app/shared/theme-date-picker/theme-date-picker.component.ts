@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, Output, forwardRef } from '@angular/core';
-import { ConnectedPosition } from '@angular/cdk/overlay';
+import { CommonModule } from '@angular/common';
+import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 export type DatePickerMode = 'date' | 'month';
@@ -21,10 +22,12 @@ const pad = (value: number): string => String(value).padStart(2, '0');
   templateUrl: './theme-date-picker.component.html',
   styleUrls: ['./theme-date-picker.component.scss'],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ThemeDatePickerComponent), multi: true }],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, OverlayModule]
 })
 export class ThemeDatePickerComponent implements ControlValueAccessor {
   @Input() mode: DatePickerMode = 'date';
+  @Input() dateDisplay: 'short' | 'numeric' = 'short';
   @Input() ariaLabel = 'Choose date';
   @Input() min = '';
   @Input() max = '';
@@ -61,7 +64,9 @@ export class ThemeDatePickerComponent implements ControlValueAccessor {
     }
     return this.mode === 'month'
       ? `${MONTHS[parts.month]} ${parts.year}`
-      : `${pad(parts.day)} ${MONTHS[parts.month]} ${parts.year}`;
+      : this.dateDisplay === 'numeric'
+        ? `${pad(parts.day)}/${pad(parts.month + 1)}/${parts.year}`
+        : `${pad(parts.day)} ${MONTHS[parts.month]} ${parts.year}`;
   }
 
   get title(): string {
@@ -115,6 +120,7 @@ export class ThemeDatePickerComponent implements ControlValueAccessor {
 
   writeValue(value: string | null): void {
     this.value = value ?? '';
+    this.changeDetector.markForCheck();
   }
 
   registerOnChange(fn: (value: string) => void): void {

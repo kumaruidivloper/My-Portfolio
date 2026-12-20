@@ -44,7 +44,9 @@ body{
 html:has(.dashboard-page),
 body:has(.dashboard-page),
 html:has(.my-access-page),
-body:has(.my-access-page) {
+body:has(.my-access-page),
+html:has(.spend-page),
+body:has(.spend-page) {
     overflow: hidden;
 }
 
@@ -64,6 +66,29 @@ body:has(.my-access-page) {
 
 .dashboard-page .ngx-charts .line-series .line {
     stroke-opacity: 0.6;
+}
+
+.spend-page .ngx-charts text {
+    fill: var(--black);
+}
+
+.spend-page *,
+.spend-page ~ .modal-backdrop * {
+    text-transform: none;
+}
+
+.spend-page .date-picker-trigger:focus-visible,
+.spend-page ~ .modal-backdrop .date-picker-trigger:focus-visible {
+    background: var(--bg-color);
+}
+
+.spend-page .chart-legend .legend-label-text {
+    color: var(--black);
+}
+
+.spend-page .has-pie-legend .chart-legend {
+    max-height: 8rem;
+    overflow-y: auto;
 }
 
 body:not(.active):not(.night) .dashboard-page .ngx-charts .bar,
@@ -739,7 +764,6 @@ body.night .ngx-charts-tooltip-content .chart-value-tooltip span {
     --dashboard-mask-color: #046a38;
     --dashboard-unmask-color: #c0392b;
     --dashboard-input-tint: 5%;
-    --dashboard-input-focus-tint: 12%;
     background: var(--bg-color);
     border-radius: 1.2rem;
     box-shadow: var(--box-shadow);
@@ -757,7 +781,6 @@ body:is(.active, .night) .dashboard-code-modal {
     --dashboard-mask-color: #70dc9b;
     --dashboard-unmask-color: #ff6b6b;
     --dashboard-input-tint: 10%;
-    --dashboard-input-focus-tint: 15%;
 }
 
 .dashboard-code-modal[data-mask-state="masked"] {
@@ -947,7 +970,27 @@ body.dashboard-values-blurred {
         }
     }
 
-    .ngx-charts-tooltip-content .chart-value-tooltip {
+    app-spend-tracker {
+        .responsive-grid-value,
+        .chart-values tbody,
+        .spend-chart-container,
+        .edit-modal fieldset input,
+        .edit-modal .date-picker-trigger > span,
+        .spend-record-value {
+            filter: blur(12px);
+            transition: none;
+            user-select: none;
+        }
+
+        .spend-record-value {
+            display: inline-block;
+        }
+    }
+}
+
+body.dashboard-values-blurred:has(.dashboard-page),
+body.dashboard-values-blurred:has(app-spend-tracker) {
+    .ngx-charts-tooltip-content :is(.chart-value-tooltip, .area-tooltip-container) {
         filter: blur(12px);
         transition: none;
         user-select: none;
@@ -979,18 +1022,6 @@ body.dashboard-values-blurred {
 .dashboard-code-modal[data-mask-state] #api-encryption-key {
     background: color-mix(in srgb, var(--dashboard-visibility-color) var(--dashboard-input-tint), var(--bg-color));
     transition: none;
-}
-
-:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="file"], .qr-input-box, .dashboard-code-input, #api-encryption-key, .record-type-fields .form-field input), textarea, select):not(.contact form .box):focus-visible {
-    background-color: color-mix(in srgb, var(--green) 25%, var(--bg-color));
-}
-
-.dashboard-code-modal .dashboard-code-input:focus-visible {
-    background: color-mix(in srgb, var(--dashboard-visibility-color, var(--green)) 30%, var(--bg-color));
-}
-
-.dashboard-code-modal[data-mask-state] .dashboard-code-input:focus-visible {
-    background: color-mix(in srgb, var(--dashboard-visibility-color) var(--dashboard-input-focus-tint), var(--bg-color));
 }
 
 @media (forced-colors: active) {

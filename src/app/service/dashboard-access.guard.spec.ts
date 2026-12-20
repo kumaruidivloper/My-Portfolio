@@ -24,6 +24,15 @@ describe('DashboardAccessGuard', () => {
 
     expect(guard.canMatch({ path: 'dashboard' }, [])).toBeTrue();
     expect(guard.canMatch({ path: 'my-access' }, [])).toBeTrue();
+    expect(guard.canMatch({ path: 'spend-tracker' }, [])).toBeTrue();
+  });
+
+  it('requires a matching one-time grant for spend tracker in production', () => {
+    environment.production = true;
+    expect(guard.canMatch({ path: 'spend-tracker' }, [])).toBe(redirect);
+    guard.grantOneTimeAccess('spend-tracker');
+    expect(guard.canMatch({ path: 'spend-tracker' }, [])).toBeTrue();
+    expect(guard.canMatch({ path: 'spend-tracker' }, [])).toBe(redirect);
   });
 
   it('consumes a production grant after one matching navigation', () => {

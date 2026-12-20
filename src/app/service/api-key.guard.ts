@@ -20,7 +20,8 @@ export class ApiKeyGuard implements CanMatch {
     this.cancel();
     const pending = new ReplaySubject<boolean | UrlTree>(1);
     this.pending = pending;
-    this.requested.next(route.path === 'my-access' ? 'my-access' : 'dashboard');
+    this.requested.next(route.path === 'my-access' ? 'my-access'
+      : route.path === 'spend-tracker' ? 'spend-tracker' : 'dashboard');
     return pending.pipe(finalize(() => {
       if (this.pending === pending) {
         this.pending = null;

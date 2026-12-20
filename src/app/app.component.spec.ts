@@ -15,6 +15,7 @@ import { ApiKeyValidationService } from './shared/service/api-key-validation.ser
 import { DashboardAccessGuard } from './service/dashboard-access.guard';
 import { ConfirmationCodeService } from './shared/service/confirmation-code.service';
 import { TimeService } from './shared/service/time.service';
+import { ValueMaskService } from './shared/service/value-mask.service';
 import { ScrollProgressComponent } from './shared/scroll-progress/scroll-progress.component';
 import { DashboardLoaderComponent } from './shared/dashboard-loader/dashboard-loader.component';
 import { QrCodeViewComponent } from './qr-code-view/qr-code-view.component';
@@ -37,6 +38,7 @@ describe('AppComponent', () => {
     Object.assign(component, {
       accessTarget: 'dashboard', accessPromptVersion: 0,
       apiEncryptionService: { hasPassphrase: true },
+      valueMask: new ValueMaskService(document),
       keyValidation: new AccessKeyValidation({ verify: () => Promise.resolve() }, () => undefined, true),
       cdr: { markForCheck: () => undefined }
     });
@@ -284,21 +286,20 @@ describe('AppComponent', () => {
     }
   });
 
-  it('indicates native field focus without changing its shadow', () => {
+  it('keeps native field styling unchanged on focus', () => {
     const form = document.createElement('form');
     form.innerHTML = '<input type="text"><input type="number"><textarea></textarea><select><option>One</option></select>';
     document.body.appendChild(form);
     try {
       for (const field of Array.from(form.querySelectorAll<HTMLElement>('input, textarea, select'))) {
         field.style.transition = 'none';
-        field.style.boxShadow = 'inset 0 2px 4px #888';
         const background = getComputedStyle(field).backgroundColor;
         const shadow = getComputedStyle(field).boxShadow;
         field.focus();
         const style = getComputedStyle(field);
         expect(field.matches(':focus-visible')).toBeTrue();
         expect(style.outlineStyle).toBe('none');
-        expect(style.backgroundColor).not.toBe(background);
+        expect(style.backgroundColor).toBe(background);
         expect(style.boxShadow).toBe(shadow);
       }
     } finally {
@@ -493,6 +494,21 @@ describe('AppComponent', () => {
     document.body.classList.remove('dashboard-values-blurred');
   });
 
+  it('resets spend masking when opening directly in local development', () => {
+    const navigateByUrl = jasmine.createSpy('navigateByUrl');
+    const grantOneTimeAccess = jasmine.createSpy('grantOneTimeAccess');
+    Object.assign(component, { router: { navigateByUrl }, dashboardAccessGuard: { grantOneTimeAccess } });
+    environment.showAccessCodePromptLocally = false;
+    component.setDashboardBlur(false);
+
+    component.openSpendTrackerPrompt();
+
+    expect(component.dashboardBlurEnabled).toBeTrue();
+    expect(document.body.classList.contains('dashboard-values-blurred')).toBeTrue();
+    expect(grantOneTimeAccess).toHaveBeenCalledOnceWith('spend-tracker');
+    expect(navigateByUrl).toHaveBeenCalledOnceWith('/spend-tracker');
+  });
+
   it('requires the dashboard code locally when the local prompt is enabled', async () => {
     const navigateByUrl = jasmine.createSpy('navigateByUrl');
     const grantOneTimeAccess = jasmine.createSpy('grantOneTimeAccess');
@@ -570,7 +586,7 @@ describe('AppComponent', () => {
   });
 
   it('collects the encryption key in the same access dialog before navigating', async () => {
-    const requests = new BehaviorSubject<'dashboard' | 'my-access' | null>(null);
+    const requests = new BehaviorSubject<'dashboard' | 'my-access' | 'spend-tracker' | null>(null);
     const verify = jasmine.createSpy('verify').and.resolveTo(true);
     const navigateByUrl = jasmine.createSpy('navigateByUrl');
     const grantOneTimeAccess = jasmine.createSpy('grantOneTimeAccess');
@@ -638,6 +654,11 @@ describe('AppComponent', () => {
       fixture.changeDetectorRef.markForCheck();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('#api-encryption-key')).toBeNull();
+      instance.setDashboardBlur(false);
+      requests.next('spend-tracker');
+      fixture.detectChanges();
+      expect(instance.dashboardBlurEnabled).toBeTrue();
+      expect(fixture.nativeElement.querySelector('input[aria-label="Mask spend values"]')).not.toBeNull();
     } finally {
       fixture.destroy();
       fixture.nativeElement.remove();
@@ -979,7 +1000,7 @@ describe('AppComponent', () => {
     });
   });
 
-  it('shows the mask switch only in the dashboard code dialog and resets it on reopening', async () => {
+  it('shows the mask switch for dashboard and spend tracker and resets it on reopening', async () => {
     const navigateByUrl = jasmine.createSpy('navigateByUrl');
     const grantOneTimeAccess = jasmine.createSpy('grantOneTimeAccess');
     const verify = jasmine.createSpy('verify').and.resolveTo(true);
@@ -1047,7 +1068,7 @@ describe('AppComponent', () => {
         expectReadableTint(codeInput, dark ? '10%' : '5%');
         codeInput.focus();
         expect(codeInput.matches(':focus-visible')).toBeTrue();
-        expectReadableTint(codeInput, dark ? '15%' : '12%');
+        expectReadableTint(codeInput, dark ? '10%' : '5%');
         codeInput.blur();
       };
       expect(keyInput.type).toBe('password');
@@ -1061,11 +1082,9 @@ describe('AppComponent', () => {
         expect(style.outlineStyle).toBe('none');
         expect(style.boxShadow).toBe(shadow);
         expect(style.boxShadow).toContain('inset');
+        expect(style.backgroundColor).toBe(background);
         if (field === keyInput) {
-          expect(style.backgroundColor).toBe(background);
           expect(getComputedStyle(modal.querySelector('label[for="api-encryption-key"]')!).textDecorationLine).toBe('none');
-        } else {
-          expect(style.backgroundColor).not.toBe(background);
         }
         field.blur();
       }
@@ -1129,6 +1148,22 @@ describe('AppComponent', () => {
       fixture.detectChanges();
       expect((fixture.nativeElement.querySelector('.dashboard-code-modal input[role="switch"]') as HTMLInputElement).checked).toBeTrue();
       expect(document.body.classList.contains('dashboard-values-blurred')).toBeTrue();
+      fixture.componentInstance.closeDashboardPrompt();
+      fixture.componentInstance.setDashboardBlur(false);
+      fixture.componentInstance.openSpendTrackerPrompt();
+      fixture.detectChanges();
+      const spendToggle = fixture.nativeElement.querySelector('input[aria-label="Mask spend values"]') as HTMLInputElement;
+      expect(spendToggle.checked).toBeTrue();
+      spendToggle.click();
+      fixture.detectChanges();
+      expect(document.body.classList.contains('dashboard-values-blurred')).toBeFalse();
+      fixture.componentInstance.dashboardCodeDigits.splice(0, 14, ...'12345678901234');
+      await fixture.componentInstance.submitDashboardCode();
+      expect(navigateByUrl).toHaveBeenCalledWith('/spend-tracker');
+      expect(document.body.classList.contains('dashboard-values-blurred')).toBeFalse();
+      fixture.componentInstance.openSpendTrackerPrompt();
+      fixture.detectChanges();
+      expect((fixture.nativeElement.querySelector('input[aria-label="Mask spend values"]') as HTMLInputElement).checked).toBeTrue();
       fixture.componentInstance.closeDashboardPrompt();
       fixture.componentInstance.openMyAccessPrompt();
       fixture.changeDetectorRef.markForCheck();

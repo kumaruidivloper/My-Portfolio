@@ -543,8 +543,8 @@ describe('CentralRecordFormComponent', () => {
     }));
     gratuityDataService.getCachedGratuityData.and.returnValue(null);
     TestBed.configureTestingModule({
-      declarations: [CentralRecordFormComponent, FormStepperComponent, ThemeDatePickerComponent],
-      imports: [CommonModule, ReactiveFormsModule, OverlayModule],
+      declarations: [CentralRecordFormComponent, FormStepperComponent],
+      imports: [CommonModule, ReactiveFormsModule, OverlayModule, ThemeDatePickerComponent],
       providers: [
         { provide: TransferService, useValue: transferService },
         { provide: PfDataService, useValue: pfDataService },
@@ -575,11 +575,13 @@ describe('CentralRecordFormComponent', () => {
     amountField.style.transition = 'none';
     const shadow = getComputedStyle(focusInput).boxShadow;
     const background = getComputedStyle(focusInput).backgroundColor;
+    const fieldBackground = getComputedStyle(amountField).backgroundColor;
     focusInput.focus();
     expect(focusInput.matches(':focus-visible')).toBeTrue();
     expect(getComputedStyle(focusInput).outlineStyle).toBe('none');
     expect(getComputedStyle(focusInput).backgroundColor).toBe(background);
     expect(getComputedStyle(focusInput).boxShadow).toBe(shadow);
+    expect(getComputedStyle(amountField).backgroundColor).toBe(fieldBackground);
     expect(shadow).toContain('inset');
     expect(getComputedStyle(amountField).boxShadow).not.toBe('none');
     focusInput.blur();

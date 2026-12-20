@@ -1,0 +1,234 @@
+<main class="spend-page">
+  <div class="spend-content">
+    <div class="spend-toolbar">
+      <a routerLink="/" class="back-link" aria-label="Back to portfolio" title="Back to portfolio">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h12"></path></svg>
+      </a>
+      <button type="button" class="mask-toggle" role="switch" aria-label="Mask spend values" [attr.aria-checked]="valueMask.enabled()"
+        (click)="valueMask.set(!valueMask.enabled())">Mask spend values: {{ valueMask.enabled() ? 'On' : 'Off' }}</button>
+    </div>
+    <section class="panel" aria-labelledby="spend-title">
+      <h1 id="spend-title">Spend tracker</h1>
+      <p class="intro">Add spending and view all recorded transactions.</p>
+
+      @if (loading) {
+        <app-dashboard-loader label="Loading spend records"></app-dashboard-loader>
+      } @else if (loadError) {
+        <p class="error" role="alert">{{ loadError }}</p>
+        <button type="button" (click)="load()">Try again</button>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <h2>Add a spend record</h2>
+          <fieldset [disabled]="saving">
+            <label>Date <app-theme-date-picker dateDisplay="numeric" ariaLabel="Spend date" formControlName="date"></app-theme-date-picker></label>
+            <label>Place <input type="text" formControlName="place" required></label>
+            <label>Amount <input type="number" formControlName="amount" min="0" step="any" required></label>
+            <label>Currency <input type="text" formControlName="currency" placeholder="AUD" required></label>
+            <label>Spend purpose <input type="text" formControlName="purpose" required></label>
+            <label>Mode of payment <input type="text" formControlName="payment" required></label>
+          </fieldset>
+          @if (form.invalid && form.touched) {
+            <p class="error" role="alert">Complete all fields and enter a non-negative amount.</p>
+          }
+          @if (saveError) {
+            <p class="error" role="alert">{{ saveError }}</p>
+            <button type="button" (click)="reloadAfterError()">Reload records</button>
+          }
+          @if (message) {
+            <p class="message" role="status">{{ message }}</p>
+          }
+          <button type="submit" [disabled]="saving || form.invalid || !!saveError">{{ saving ? 'Saving…' : 'Add record' }}</button>
+        </form>
+
+        <h2 class="records-heading">All spend records ({{ records.length }})</h2>
+        @if (records.length === 0) {
+          <p class="intro">No spend records yet.</p>
+        } @else {
+          <app-responsive-table ariaLabel="Spend records" [columns]="columns" [rows]="gridRows"
+            defaultSortKey="Date" defaultSortDirection="desc">
+            <ng-template #gridActions let-index="index">
+              <div class="responsive-grid-action-buttons">
+                <button type="button" class="grid-action" [disabled]="saving || !!saveError"
+                  [attr.aria-label]="'Edit spend record for ' + formatDate(records[index].Date) + ', ' + records[index].Place" (click)="editRecord(index)">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
+                </button>
+                <button type="button" class="grid-action delete-action" [disabled]="saving || !!saveError"
+                  [attr.aria-label]="'Delete spend record for ' + formatDate(records[index].Date) + ', ' + records[index].Place" (click)="requestDelete(index)">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6M10 10v6m4-6v6"></path></svg>
+                </button>
+              </div>
+            </ng-template>
+          </app-responsive-table>
+          <article class="spend-chart" aria-labelledby="spend-chart-title">
+            <header class="spend-chart-header">
+              <div>
+                <h2 id="spend-chart-title">Spend chart</h2>
+                <p>All records are shown in their original currencies. Currencies are not converted or combined.</p>
+                @if (showCombinedChart) {
+                  <p>Currencies share a scale. @if (chartType === 'line') { Missing breakdown values are shown as zero. }</p>
+                }
+              </div>
+              <div class="spend-chart-controls">
+                <app-theme-select [options]="currencyOptions" [value]="selectedCurrency"
+                  ariaLabel="Chart currency" (valueChange)="selectCurrency($event)"></app-theme-select>
+                <app-theme-select [options]="groupings" [value]="chartGrouping"
+                  ariaLabel="Chart breakdown" (valueChange)="selectGrouping($event)"></app-theme-select>
+                <app-theme-select [options]="chartTypes" [value]="chartType"
+                  ariaLabel="Chart type" (valueChange)="selectChartType($event)"></app-theme-select>
+              </div>
+            </header>
+            @if (showCombinedChart) {
+              @if (combinedError; as error) {
+                <p class="chart-status" role="status">{{ error }}</p>
+              } @else {
+                <div class="spend-chart-visual">
+                  <div class="spend-chart-container has-pie-legend">
+                    @if (chartType === 'bar') {
+                      <ngx-charts-bar-vertical-2d [results]="combinedChart.bars" [scheme]="combinedChart.colors"
+                        [legend]="true" [legendPosition]="legendPosition" [xAxis]="true" [yAxis]="true"
+                        [yAxisTickFormatting]="formatAxis" [roundDomains]="true" [showXAxisLabel]="true"
+                        [xAxisLabel]="chartGroupingLabel" [showYAxisLabel]="true" yAxisLabel="Amount (original currencies)">
+                        <ng-template #tooltipTemplate let-model="model">
+                          <div class="chart-value-tooltip"><strong>{{ model.series }}</strong><span>{{ formatAmount(model.value) }} {{ model.name }}</span></div>
+                        </ng-template>
+                      </ngx-charts-bar-vertical-2d>
+                    } @else {
+                      <ngx-charts-line-chart [results]="combinedChart.lines" [scheme]="combinedChart.colors"
+                        [legend]="true" [legendPosition]="legendPosition" [xAxis]="true" [yAxis]="true"
+                        [yAxisTickFormatting]="formatAxis" [autoScale]="true" [showXAxisLabel]="true"
+                        [xAxisLabel]="chartGroupingLabel" [showYAxisLabel]="true" yAxisLabel="Amount (original currencies)">
+                      </ngx-charts-line-chart>
+                    }
+                  </div>
+                </div>
+              }
+            }
+            @for (chart of charts; track chart.value) {
+              <section class="currency-chart" [attr.aria-label]="chart.label + ' spend chart'">
+                <h3>{{ chart.label }}</h3>
+                @if (!showCombinedChart) {
+                  @if (chartError(chart.data); as error) {
+                    <p class="chart-status" role="status">{{ error }}</p>
+                  } @else {
+                    <div class="spend-chart-visual">
+                      <div class="spend-chart-container" [class.has-pie-legend]="chartType === 'pie' || chartType === 'doughnut'">
+                        @switch (chartType) {
+                          @case ('bar') {
+                            <ngx-charts-bar-vertical [results]="chart.data" [scheme]="chart.colors" [xAxis]="true" [yAxis]="true"
+                              [yAxisTickFormatting]="formatAxis" [roundDomains]="true" [showXAxisLabel]="true"
+                              [xAxisLabel]="chartGroupingLabel" [showYAxisLabel]="true" [yAxisLabel]="'Amount (' + chart.label + ')'">
+                              <ng-template #tooltipTemplate let-model="model">
+                                <div class="chart-value-tooltip"><strong>{{ model.name }}</strong><span>{{ formatAmount(model.value) }} {{ chart.label }}</span></div>
+                              </ng-template>
+                            </ngx-charts-bar-vertical>
+                          }
+                          @case ('line') {
+                            <ngx-charts-line-chart [results]="chart.lineData" [scheme]="chart.colors" [xAxis]="true" [yAxis]="true"
+                              [yAxisTickFormatting]="formatAxis" [autoScale]="true" [showXAxisLabel]="true"
+                              [xAxisLabel]="chartGroupingLabel" [showYAxisLabel]="true" [yAxisLabel]="'Amount (' + chart.label + ')'">
+                              <ng-template #tooltipTemplate let-model="model">
+                                <div class="chart-value-tooltip"><strong>{{ model.name }}</strong><span>{{ formatAmount(model.value) }} {{ chart.label }}</span></div>
+                              </ng-template>
+                            </ngx-charts-line-chart>
+                          }
+                          @case ('pie') {
+                            <ngx-charts-pie-chart [results]="chart.data" [scheme]="chart.colors" [legend]="true" [legendPosition]="legendPosition">
+                              <ng-template #tooltipTemplate let-model="model">
+                                <div class="chart-value-tooltip"><strong>{{ model.name }}</strong><span>{{ formatAmount(model.value) }} {{ chart.label }}</span></div>
+                              </ng-template>
+                            </ngx-charts-pie-chart>
+                          }
+                          @case ('doughnut') {
+                            <ngx-charts-pie-chart [results]="chart.data" [scheme]="chart.colors" [legend]="true" [legendPosition]="legendPosition" [doughnut]="true" [arcWidth]="0.25">
+                              <ng-template #tooltipTemplate let-model="model">
+                                <div class="chart-value-tooltip"><strong>{{ model.name }}</strong><span>{{ formatAmount(model.value) }} {{ chart.label }}</span></div>
+                              </ng-template>
+                            </ngx-charts-pie-chart>
+                          }
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+                <div class="chart-values">
+                  <h4>Chart values</h4>
+                  <table [attr.aria-label]="chart.label + ' chart values'">
+                    <thead><tr><th scope="col">{{ chartGroupingLabel }}</th><th scope="col">Amount ({{ chart.label }})</th></tr></thead>
+                    <tbody>
+                      @for (item of chart.data; track item.name) {
+                        <tr><td>{{ item.name }}</td><td>{{ formatAmount(item.value) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            }
+          </article>
+        }
+      }
+    </section>
+  </div>
+</main>
+
+@if (editingIndex !== null || deletingIndex !== null) {
+  <div class="modal-backdrop" (click)="closeDialog()">
+    <section class="modal" [class.edit-modal]="editingIndex !== null" role="dialog" aria-modal="true" aria-labelledby="spend-dialog-title"
+      cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <h2 id="spend-dialog-title">{{ deletingIndex !== null ? 'Delete spend record' : 'Edit spend record' }}</h2>
+        <button type="button" class="modal-close" aria-label="Close dialog" [disabled]="saving" (click)="closeDialog()">&times;</button>
+      </header>
+      @if (editingIndex !== null) {
+        <form [formGroup]="editForm" (ngSubmit)="saveEdit()">
+          <fieldset [disabled]="saving">
+            <label>Date <app-theme-date-picker dateDisplay="numeric" ariaLabel="Spend date" formControlName="date"></app-theme-date-picker></label>
+            <label>Place <input type="text" formControlName="place" required></label>
+            <label>Amount <input type="number" formControlName="amount" min="0" step="any" required></label>
+            <label>Currency <input type="text" formControlName="currency" required></label>
+            <label>Spend purpose <input type="text" formControlName="purpose" required></label>
+            <label>Mode of payment <input type="text" formControlName="payment" required></label>
+          </fieldset>
+          @if (editForm.invalid && editForm.touched) {
+            <p class="error" role="alert">Complete all fields and enter a non-negative amount.</p>
+          }
+          <ng-container [ngTemplateOutlet]="codeEntry"></ng-container>
+          <ng-container [ngTemplateOutlet]="dialogError"></ng-container>
+          <div class="modal-actions">
+            <button type="button" [disabled]="saving" (click)="closeDialog()">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+              Cancel
+            </button>
+            <button type="submit" class="save-action" [disabled]="saving || editForm.invalid || !confirmed || !!saveError">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+              {{ saving ? 'Saving…' : 'Save changes' }}
+            </button>
+          </div>
+        </form>
+      } @else if (deletingIndex !== null) {
+        <p>Delete the spend record for <span class="spend-record-value">{{ formatDate(records[deletingIndex].Date) }}, {{ records[deletingIndex].Place }}</span>? This cannot be undone.</p>
+        <ng-container [ngTemplateOutlet]="codeEntry"></ng-container>
+        <ng-container [ngTemplateOutlet]="dialogError"></ng-container>
+        <div class="modal-actions">
+          <button type="button" [disabled]="saving" (click)="closeDialog()">Cancel</button>
+          <button type="button" class="delete-confirm" [disabled]="saving || !confirmed || !!saveError" (click)="deleteRecord()">{{ saving ? 'Deleting…' : 'Delete record' }}</button>
+        </div>
+      }
+    </section>
+  </div>
+}
+
+<ng-template #codeEntry>
+  <label class="confirmation-field">Confirmation code
+    <input type="password" inputmode="numeric" maxlength="14" autocomplete="off" [formControl]="confirmationCode">
+    <small>Enter the required 14-digit code to continue.</small>
+    @if (isCodeVerifying) { <small>Verifying code...</small> }
+    @if (isCodeIncorrect) { <small class="error" role="alert">The confirmation code is incorrect.</small> }
+    @if (codeError) { <small class="error" role="alert">{{ codeError }}</small> }
+  </label>
+</ng-template>
+<ng-template #dialogError>
+  @if (saveError) {
+    <p class="error" role="alert">{{ saveError }}</p>
+    <button type="button" (click)="reloadAfterError()">Reload records</button>
+  }
+</ng-template>

@@ -330,10 +330,6 @@
     pointer-events: none;
   }
 
-  &:focus-within .access-unmask-code-slot.active {
-    background: color-mix(in srgb, var(--green) 25%, var(--bg-color));
-  }
-
   .access-unmask-code-entry {
     box-sizing: border-box;
     caret-color: transparent;
@@ -461,10 +457,6 @@
     padding: 1rem 1.2rem;
     text-transform: none;
     width: 100%;
-  }
-
-  input:focus-visible {
-    background: color-mix(in srgb, var(--green) 25%, var(--bg-color));
   }
 }
 

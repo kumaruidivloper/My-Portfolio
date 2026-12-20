@@ -5,6 +5,7 @@ export interface ResponsiveGridColumn {
   label: string;
   sortable?: boolean;
   sortKey?: string;
+  sortValueKey?: string;
   numeric?: boolean;
   actions?: boolean;
   hiddenOnDesktop?: boolean;
@@ -55,7 +56,8 @@ export class ResponsiveTableComponent {
     return this.rows
       .map((row, index) => ({ row, index }))
       .sort(({ row: left, index: leftIndex }, { row: right, index: rightIndex }) => {
-        const comparison = this.compareValues(left[column.key], right[column.key], column.numeric ?? false);
+        const valueKey = column.sortValueKey ?? column.key;
+        const comparison = this.compareValues(left[valueKey], right[valueKey], column.numeric ?? false);
         const orderedComparison = this.activeSortDirection === 'asc' ? comparison : -comparison;
         return orderedComparison || leftIndex - rightIndex;
       })

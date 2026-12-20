@@ -1,6 +1,5 @@
 import { FormStepperComponent } from '../../shared/form-stepper/form-stepper.component';
 import { ThemeDatePickerComponent } from '../../shared/theme-date-picker/theme-date-picker.component';
-import { ThemeSelectComponent } from '../../shared/theme-select/theme-select.component';
 import { TotalBalanceComponent } from '../../shared/total-balance/total-balance.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,7 +16,7 @@ import { SumOfValueComponent } from '../../shared/sum-of-value/sum-of-value.comp
 import { KumarGratuityComponent } from '../../shared/kumar-gratuity/kumar-gratuity.component';
 import { VasukiGratuityComponent } from '../../shared/vasuki-gratuity/vasuki-gratuity.component';
 import { VasukiSuperComponent } from '../../shared/vasuki-super/vasuki-super.component';
-import { ResponsiveTableComponent } from '../../shared/responsive-table/responsive-table.component';
+import { ResponsiveTableModule } from '../../shared/responsive-table/responsive-table.module';
 import { WidgetPreviewChartComponent } from '../../shared/widget-preview-chart/widget-preview-chart.component';
 import { DashboardLoaderComponent } from '../../shared/dashboard-loader/dashboard-loader.component';
 import { RenderInViewDirective } from '../../render-in-view/render-in-view.directive';
@@ -31,13 +30,10 @@ import { ScrollProgressComponent } from '../../shared/scroll-progress/scroll-pro
     PfDataComponent,
     SumOfValueComponent,
     TotalBalanceComponent,
-    ThemeSelectComponent,
-    ThemeDatePickerComponent,
     FormStepperComponent,
     KumarGratuityComponent,
     VasukiGratuityComponent,
     VasukiSuperComponent,
-    ResponsiveTableComponent,
     WidgetPreviewChartComponent,
     RenderInViewDirective,
     SalaryDataComponent,
@@ -50,6 +46,8 @@ import { ScrollProgressComponent } from '../../shared/scroll-progress/scroll-pro
     ScrollingModule,
     NgxChartsModule,
     ReactiveFormsModule,
+    ThemeDatePickerComponent,
+    ResponsiveTableModule,
     DashboardLoaderComponent,
     ScrollProgressComponent,
     RouterModule.forChild([{ path: '', component: MyDashboardComponent }])

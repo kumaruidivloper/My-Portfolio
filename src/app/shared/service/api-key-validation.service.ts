@@ -14,7 +14,7 @@ export class ApiKeyValidationService {
   }
 
   async verify(passphrase: string, target: ProtectedDestination): Promise<void> {
-    const url = target === 'dashboard' ? `${PF_DATA_API_URL}/2` : ACCESS_DETAILS_URL;
+    const url = target === 'my-access' ? ACCESS_DETAILS_URL : `${PF_DATA_API_URL}/2`;
     const response = await firstValueFrom(this.http.get<unknown>(url).pipe(timeout(15_000)));
     const candidate = new ApiEncryptionService();
     candidate.setPassphrase(passphrase);

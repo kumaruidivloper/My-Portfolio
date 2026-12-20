@@ -238,6 +238,15 @@ describe('MyAccessComponent', () => {
     expect(input.inputMode).toBe('');
     expect(input.maxLength).toBe(8);
     expect(document.activeElement).toBe(input);
+    const activeSlot = fixture.nativeElement.querySelector('.access-unmask-code-slot.active') as HTMLElement;
+    activeSlot.style.transition = 'none';
+    const focusedBackground = getComputedStyle(activeSlot).backgroundColor;
+    const focusedShadow = getComputedStyle(activeSlot).boxShadow;
+    expect(getComputedStyle(activeSlot).outlineStyle).toBe('none');
+    input.blur();
+    expect(getComputedStyle(activeSlot).backgroundColor).toBe(focusedBackground);
+    expect(getComputedStyle(activeSlot).boxShadow).toBe(focusedShadow);
+    input.focus();
     input.value = '4a';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(fixture.componentInstance.unmaskCode.value).toBe('4a');

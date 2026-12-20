@@ -35,6 +35,7 @@
       }
       <a href="#" class="javascript-ref-nav-link" (click)="$event.preventDefault(); getNote()">JavaScript Q&A</a>
       <a href="#" class="my-access-nav-link" (click)="$event.preventDefault(); openMyAccessPrompt()">My Access</a>
+      <a href="#" (click)="$event.preventDefault(); openSpendTrackerPrompt()">Spend Tracker</a>
       <a href="#" class="dashboard-nav-link" (click)="$event.preventDefault(); openDashboardPrompt()">My Dashboard</a>
     </nav>
   </header>
@@ -192,21 +193,23 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="dashboard-code-title"
-      [attr.data-mask-state]="accessTarget === 'dashboard' ? (dashboardBlurEnabled ? 'masked' : 'unmasked') : null"
-      [attr.aria-describedby]="accessTarget === 'dashboard' ? 'dashboard-visibility-notice' : null"
+      [attr.data-mask-state]="accessTarget !== 'my-access' ? (dashboardBlurEnabled ? 'masked' : 'unmasked') : null"
+      [attr.aria-describedby]="accessTarget !== 'my-access' ? 'dashboard-visibility-notice' : null"
       (click)="$event.stopPropagation()"
       (keydown.escape)="closeDashboardPrompt()">
-      <div class="dashboard-code-heading" [class.dashboard-code-heading-with-toggle]="accessTarget === 'dashboard'">
+      <div class="dashboard-code-heading" [class.dashboard-code-heading-with-toggle]="accessTarget !== 'my-access'">
         <h2 id="dashboard-code-title">
           @if (apiKeyTarget) {
-            Unlock {{ accessTarget === 'dashboard' ? 'My Dashboard' : 'My Access' }}
+            Unlock {{ accessTarget === 'dashboard' ? 'My Dashboard' : accessTarget === 'my-access' ? 'My Access' : 'Spend Tracker' }}
           } @else if (accessTarget === 'dashboard') {
             <span class="dashboard-code-title-prefix">Enter </span>Dashboard code
-          } @else {
+          } @else if (accessTarget === 'my-access') {
             Enter My Access code
+          } @else {
+            Enter Spend Tracker code
           }
         </h2>
-        @if (accessTarget === 'dashboard') {
+        @if (accessTarget !== 'my-access') {
           <p id="dashboard-visibility-notice" class="dashboard-visibility-notice" role="status">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9"></circle>
@@ -220,7 +223,7 @@
           </p>
           <label class="dashboard-blur-setting">
             <span class="dashboard-blur-option">
-              <input type="checkbox" role="switch" aria-label="Mask dashboard values" [checked]="dashboardBlurEnabled"
+              <input type="checkbox" role="switch" [attr.aria-label]="accessTarget === 'dashboard' ? 'Mask dashboard values' : 'Mask spend values'" [checked]="dashboardBlurEnabled"
                 aria-describedby="dashboard-visibility-notice"
                 (change)="setDashboardBlur($any($event.target).checked)">
               <span class="toggle-switch" aria-hidden="true">

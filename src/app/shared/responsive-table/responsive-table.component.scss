@@ -71,6 +71,15 @@ app-responsive-table {
   width: 100%;
 }
 
+.spend-page .responsive-grid-table {
+  min-width: 90rem;
+}
+
+.spend-page .responsive-grid-table td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .responsive-grid-table th,
 .responsive-grid-table td {
   border-bottom: var(--border);
@@ -233,6 +242,10 @@ html body .dashboard-page app-responsive-table .responsive-grid-action-buttons b
     display: block;
     min-width: 0;
     width: 100%;
+  }
+
+  .spend-page .responsive-grid-table {
+    min-width: 0;
   }
 
   .responsive-grid-table thead {

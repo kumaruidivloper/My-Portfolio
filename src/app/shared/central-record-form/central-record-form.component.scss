@@ -121,9 +121,7 @@
     width: 100%;
   }
 
-  // Programmatic focus after a click doesn't match :focus-visible, so tint the focused field instead of outlining it.
   &:focus-within {
-    background: color-mix(in srgb, var(--green) 28%, transparent);
     border-radius: 1rem;
     box-shadow: 0 0 1.2rem color-mix(in srgb, var(--green) 50%, transparent);
     margin: -0.6rem;

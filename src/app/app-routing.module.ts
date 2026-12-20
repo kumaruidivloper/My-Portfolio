@@ -21,6 +21,14 @@ const routes: Routes = [
       )
   },
   {
+    path: 'spend-tracker',
+    canMatch: [DashboardAccessGuard, ApiKeyGuard],
+    loadChildren: () =>
+      import('./features/spend-tracker/spend-tracker.module').then(
+        (module) => module.SpendTrackerModule
+      )
+  },
+  {
     path: 'interview-qa',
     loadChildren: () =>
       import('./features/interview-qa/interview-qa.module').then(

@@ -8,7 +8,7 @@ describe('ThemeDatePickerComponent', () => {
   let changes: string[];
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ declarations: [ThemeDatePickerComponent], imports: [OverlayModule] });
+    TestBed.configureTestingModule({ imports: [ThemeDatePickerComponent, OverlayModule] });
     fixture = TestBed.createComponent(ThemeDatePickerComponent);
     component = fixture.componentInstance;
     changes = [];
@@ -19,6 +19,8 @@ describe('ThemeDatePickerComponent', () => {
   it('formats a date value for display', () => {
     component.writeValue('2026-10-03');
     expect(component.displayValue).toBe('03 Oct 2026');
+    component.dateDisplay = 'numeric';
+    expect(component.displayValue).toBe('03/10/2026');
   });
 
   it('closes the other range picker when opened without changing either value', () => {

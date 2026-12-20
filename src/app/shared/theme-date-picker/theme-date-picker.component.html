@@ -9,7 +9,7 @@
     [attr.aria-label]="ariaLabel"
     [disabled]="isDisabled"
     (click)="toggle()">
-    <span [class.placeholder]="!displayValue">{{ displayValue || (mode === 'month' ? 'Select month' : 'Select date') }}</span>
+    <span [class.placeholder]="!displayValue">{{ displayValue || (mode === 'month' ? 'Select month' : dateDisplay === 'numeric' ? 'DD/MM/YYYY' : 'Select date') }}</span>
     <svg aria-hidden="true" viewBox="0 0 24 24">
       <rect x="3" y="4" width="18" height="18" rx="2"></rect>
       <path d="M16 2v4M8 2v4M3 10h18"></path>

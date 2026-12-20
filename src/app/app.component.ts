@@ -13,6 +13,7 @@ import { ConfirmationCodeService } from './shared/service/confirmation-code.serv
 import { TimeService } from './shared/service/time.service';
 import { environment } from '../environments/environment';
 import { formatProfileTitle } from './shared/profile-title';
+import { ValueMaskService } from './shared/service/value-mask.service';
 
 @Component({
     selector: 'app-root',
@@ -24,7 +25,8 @@ import { formatProfileTitle } from './shared/profile-title';
 })
 export class AppComponent implements OnInit, OnDestroy {
   readonly dashboardCodeDigits = Array.from({ length: 14 }, () => '');
-  dashboardBlurEnabled = true;
+  get dashboardBlurEnabled(): boolean { return this.valueMask.enabled(); }
+  set dashboardBlurEnabled(enabled: boolean) { this.valueMask.set(enabled); }
   isDashboardPromptOpen = false;
   dashboardCodeError = '';
   readonly keyValidation: AccessKeyValidation;
@@ -68,7 +70,8 @@ export class AppComponent implements OnInit, OnDestroy {
   private startupRewindTimeout?: ReturnType<typeof setTimeout>;
 
   get showAutoScroll(): boolean {
-    return !this.router.url.startsWith('/dashboard') && !this.router.url.startsWith('/my-access') && !this.isOverlay;
+    return !this.router.url.startsWith('/dashboard') && !this.router.url.startsWith('/my-access')
+      && !this.router.url.startsWith('/spend-tracker') && !this.isOverlay;
   }
 
   get isOverlay(): boolean {
@@ -124,6 +127,7 @@ export class AppComponent implements OnInit, OnDestroy {
     private confirmationCodeService: ConfirmationCodeService,
     private apiKeyGuard: ApiKeyGuard,
     private apiEncryptionService: ApiEncryptionService,
+    private valueMask: ValueMaskService,
     apiKeyValidationService: ApiKeyValidationService
     ) {
       this.keyValidation = new AccessKeyValidation(apiKeyValidationService, () => this.cdr.markForCheck());
@@ -138,6 +142,9 @@ export class AppComponent implements OnInit, OnDestroy {
       this.apiKeyTarget = target;
       this.keyValidation.clear();
       if (target) {
+        if (target === 'spend-tracker') {
+          this.setDashboardBlur(true);
+        }
         this.accessTarget = target;
         this.dashboardCodeError = '';
         this.isDashboardPromptOpen = true;
@@ -357,6 +364,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.openProtectedPrompt('my-access');
   }
 
+  openSpendTrackerPrompt(): void {
+    this.setDashboardBlur(true);
+    this.openProtectedPrompt('spend-tracker');
+  }
+
   private openProtectedPrompt(target: ProtectedDestination): void {
     this.closeSideMenu();
     this.accessTarget = target;
@@ -377,11 +389,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
   setDashboardBlur(enabled: boolean): void {
     this.dashboardBlurEnabled = enabled;
-    if (enabled) {
-      this.renderer.addClass(this.document.body, 'dashboard-values-blurred');
-    } else {
-      this.renderer.removeClass(this.document.body, 'dashboard-values-blurred');
-    }
   }
 
   closeDashboardPrompt(): void {
