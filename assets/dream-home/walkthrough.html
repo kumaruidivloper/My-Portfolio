@@ -8,6 +8,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#4d5058;font:13px/1.35 system-ui,sans-serif;color:#fff}
 canvas{display:block;touch-action:none}
+canvas:focus-visible{outline:2px solid #d98b32;outline-offset:-2px}
 .p{position:fixed;background:rgba(30,32,38,.82);border-radius:10px;padding:8px}
 button{font:inherit;color:#fff;background:#4a4e59;border:0;border-radius:7px;padding:7px 10px;cursor:pointer}
 button.on{background:#d98b32;color:#111}
@@ -17,26 +18,36 @@ button.on{background:#d98b32;color:#111}
 #rooms.open{display:block}
 #rooms h3{margin:8px 2px 4px;font-size:11px;letter-spacing:.08em;opacity:.65;text-transform:uppercase}
 #rooms button{display:block;width:100%;text-align:left;margin-bottom:3px}
-#where{left:50%;bottom:12px;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:15px}
+#where{left:50%;bottom:12px;transform:translateX(-50%);text-align:center;max-width:calc(100% - 36px);font-size:15px}
 #where small{display:block;font-size:11px;opacity:.65}
 #map{right:10px;bottom:70px;padding:5px;width:220px;height:120px}
 #joy{position:fixed;left:24px;bottom:80px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.18);display:none;touch-action:none}
 #joy i{position:absolute;left:32px;top:32px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.7)}
+#bJump,#bCrouch{position:fixed;right:24px;width:70px;height:70px;border-radius:50%;display:none;touch-action:manipulation}
+#bJump{bottom:96px}
+#bCrouch{bottom:176px}
+#lockStatus{position:fixed;right:10px;top:64px;max-width:220px;font-size:12px}
+#stanceStatus{left:50%;bottom:75px;transform:translateX(-50%);text-align:center;max-width:calc(100% - 36px)}
 #viewer-error{position:fixed;z-index:10;inset:0;display:grid;place-content:center;padding:24px;text-align:center;background:#303238;font-size:16px}
 #viewer-error[hidden]{display:none}
 @media(max-width:700px){#map{width:150px;height:82px;top:118px;bottom:auto}#rooms{top:110px}#where{bottom:8px}}
+@media(pointer:coarse){#bJump.walking,#bCrouch.walking{display:block}#bLock{display:none}}
 </style>
 </head>
 <body>
 <div id="top" class="p">
 <button id="bWalk">Walk</button><button id="bDoll">Dollhouse</button><span></span>
 <button data-f="0">Ground</button><button data-f="1">First</button><button data-f="2">Second</button><button data-f="3">All</button><span></span>
-<button id="bRooms">Rooms</button><button id="bTour">Tour</button>
+<button id="bRooms">Rooms</button><button id="bTour">Tour</button><button id="bLock" aria-pressed="false" hidden>Lock look</button>
 </div>
 <div id="rooms" class="p"></div>
 <div id="where" class="p"></div>
+<div id="lockStatus" class="p" role="status" hidden></div>
+<div id="stanceStatus" class="p" role="status" hidden></div>
 <canvas id="map" class="p" width="440" height="240"></canvas>
 <div id="joy"><i></i></div>
+<button id="bJump" type="button">Jump</button>
+<button id="bCrouch" type="button" aria-pressed="false">Crouch</button>
 <div id="viewer-error" role="alert" hidden>The 3D walkthrough could not be loaded. Check that WebGL is available and reload the page.</div>
 <script>
 window.addEventListener('error', () => { document.getElementById('viewer-error').hidden = false; }, true);
@@ -127,7 +138,7 @@ function sofaSeat(g,x,z,w,d,c){b(g,x,0.3,z,w,1,d,c);b(g,x,1.3,z+0.1,w-0.15,0.3,d
 function armchair(x,z,rot,c){const g=at(x,z,rot);sofaSeat(g,0,0,2.6,2.6,c);b(g,0,0.3,-1.15,2.8,2.8,0.6,c);for(const s of[-1.3,1.3])b(g,s,0.3,0,0.5,1.9,2.6,c);block(x,z,2.8,2.8,2.5)}
 function chair(x,z,rot){const g=at(x,z,rot),c=0xf2efe9;b(g,0,1.4,0,1.5,0.2,1.5,c);b(g,0,1.6,-0.7,1.5,2,0.18,c);for(const i of[-0.6,0.6])for(const j of[-0.6,0.6])b(g,i,0,j,0.12,1.4,0.12,0x8d8f94)}
 function officeChair(x,z,rot){const g=at(x,z,rot),c=0x26282d;b(g,0,1.5,0,1.8,0.35,1.7,c);b(g,0,1.9,-0.8,1.7,2.3,0.3,c);C(0,0.2,0,0.15,1.3,0x999999,g);b(g,0,0.1,0,2,0.15,0.2,c);b(g,0,0.1,0,0.2,0.15,2,c);for(const s of[-0.95,0.95])b(g,s,2.3,0,0.2,0.15,1.2,c);block(x,z,1.8,1.8,3)}
-function table(x,z,w,d,h,c){b(G,x,h-0.2,z,w,0.2,d,c);for(const i of[-1,1])for(const j of[-1,1])B(x+i*(w/2-0.25),0,z+j*(d/2-0.25),0.22,h-0.2,0.22,0x6a4a2e);block(x,z,w,d,h)}
+function table(x,z,w,d,h,c){b(G,x,h-0.2,z,w,0.2,d,c);for(const i of[-1,1])for(const j of[-1,1]){const px=x+i*(w/2-0.25),pz=z+j*(d/2-0.25);B(px,0,pz,0.22,h-0.2,0.22,0x6a4a2e);solid(px-0.11,pz-0.11,px+0.11,pz+0.11,0,h-0.2)}solid(x-w/2,z-d/2,x+w/2,z+d/2,h-0.2,h)}
 function plant(x,z,y=0,k=1){C(x,y,z,0.5*k,1.1*k,0xd9d6cf,G,0.35*k);C(x,y+k,z,0.08,2.2*k,0x6d5236);for(let i=0;i<3;i++)for(let j=0;j<5;j++){const a=j*1.26+i;const s=S(x+Math.cos(a)*0.4*k,y+(1.9+i*0.8)*k,z+Math.sin(a)*0.4*k,0.32*k,i%2?0x3f7d32:0x55953c,0.5)}
  if(y===0)solid(x-0.4*k,z-0.4*k,x+0.4*k,z+0.4*k)}
 function cone(x,z){C(x,0,z,0.6,1.2,0xa0442c,G,0.45);C(x,1.2,z,0.05,3.2,0x35712e,G,0.8);block(x,z,1.4,1.4)}
@@ -330,16 +341,31 @@ const roof=new THREE.Group();scene.add(roof);B(16.5,29.6,13,33.5,0.4,26.5,0xe8e5
 let mode='doll',floorSel=3,yaw=0.75,pitch=-0.08,tour=false,tourT=0,tourI=0;
 const pos=new THREE.Vector3(32.8,0,24);
 const orbit={th:0.55,ph:0.72,r:88,t:new THREE.Vector3(27,8,13)};
-const keys={};let joy=[0,0];
+const keys={};let joy=[0,0],verticalSpeed=0,grounded=true,crouched=false;
 function heightAt(x,z,y){let best=-99;
  for(const f of floors)if(x>=f.x0&&x<=f.x1&&z>=f.z0&&z<=f.z1&&f.y<=y+1.2&&f.y>best)best=f.y;
  for(const r of ramps)if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1){const h=r.f(x,z);if(h<=y+1.2&&h>best)best=h}
  return best}
-const R=0.65;
-function blocked(x,z,y){for(const c of colliders)if(x>c[0]-R&&x<c[2]+R&&z>c[1]-R&&z<c[3]+R&&y+1<c[5]&&y+5>c[4])return true;return x<-5||x>65||z<-7||z>37}
+const R=0.65, STANDING_HEIGHT=5.3, CROUCH_HEIGHT=2.2;
+const playerHeight=()=>crouched?CROUCH_HEIGHT:STANDING_HEIGHT;
+function blocked(x,z,y,height=playerHeight()){
+ for(const c of colliders)if(x>c[0]-R&&x<c[2]+R&&z>c[1]-R&&z<c[3]+R&&y+1<c[5]&&y+height>c[4])return true;
+ for(const f of floors)if(x>=f.x0&&x<=f.x1&&z>=f.z0&&z<=f.z1&&y<f.y-0.4&&y+height>f.y-0.4)return true;
+ return x<-5||x>65||z<-7||z>37}
+function setCrouch(enabled){if(mode!=='walk')return;
+ if(!enabled&&blocked(pos.x,pos.z,pos.y,STANDING_HEIGHT)){$('stanceStatus').textContent='Not enough room to stand.';$('stanceStatus').hidden=false;return}
+ crouched=enabled;$('bCrouch').classList.toggle('on',crouched);$('bCrouch').setAttribute('aria-pressed',String(crouched));$('bCrouch').textContent=crouched?'Stand':'Crouch';$('stanceStatus').hidden=true}
 function move(dx,dz){const n=Math.ceil(Math.hypot(dx,dz)/0.25)||1;
  for(let i=0;i<n;i++)for(const [mx,mz] of[[dx/n,0],[0,dz/n]]){const x=pos.x+mx,z=pos.z+mz;const h=heightAt(x,z,pos.y);
-  if(h>-90&&pos.y-h<1.3&&!blocked(x,z,pos.y)){pos.x=x;pos.z=z;pos.y=h}}}
+  if(h>-90&&(grounded?pos.y-h<1.3:h<=pos.y)&&!blocked(x,z,pos.y)&&(grounded||!blocked(x,z,h))){pos.x=x;pos.z=z;if(grounded)pos.y=h}}}
+function jump(){if(mode==='walk'&&grounded){stop();grounded=false;verticalSpeed=9}}
+function updateJump(dt){if(grounded)return;
+ const previous=pos.y;verticalSpeed-=24*dt;let next=previous+verticalSpeed*dt;
+ if(verticalSpeed>0){const height=playerHeight();
+  for(const f of floors){const ceiling=f.y-0.4;if(pos.x>=f.x0&&pos.x<=f.x1&&pos.z>=f.z0&&pos.z<=f.z1&&previous+height<=ceiling&&next+height>=ceiling){next=Math.min(next,ceiling-height);verticalSpeed=0}}
+  for(const c of colliders)if(pos.x>c[0]-R&&pos.x<c[2]+R&&pos.z>c[1]-R&&pos.z<c[3]+R&&previous+height<=c[4]&&next+height>=c[4]){next=Math.min(next,c[4]-height);verticalSpeed=0}}
+ if(verticalSpeed<=0){const floor=heightAt(pos.x,pos.z,previous-1.2);if(floor>-90&&next<=floor){next=floor;grounded=true;verticalSpeed=0}}
+ pos.y=next}
 function view(){
  const walking=mode==='walk';scene.background=new THREE.Color(walking?0xa9c8e8:0x4d5058);
  levels.forEach((l,i)=>{l.root.visible=walking||floorSel===3||i<=floorSel;
@@ -350,28 +376,49 @@ function view(){
  document.querySelectorAll('[data-f]').forEach(e=>e.classList.toggle('on',+e.dataset.f===(walking?curLevel():floorSel)));
  $('joy').style.display=walking&&matchMedia('(pointer:coarse)').matches?'block':'none';
  $('map').style.display=walking?'block':'none';
+ $('bJump').classList.toggle('walking',walking);
+ $('bCrouch').classList.toggle('walking',walking);
+ if(!walking)$('stanceStatus').hidden=true;
+ $('bLock').hidden=!walking;
 }
 const curLevel=()=>Math.max(0,Math.min(2,Math.floor((pos.y+3)/FH)));
-function goRoom(r){mode='walk';pos.set(r.px,r.L*FH,r.pz);if(r.name==='Parking'||r.name==='Front garden & path')pos.y=-0.3;yaw=r.yaw;pitch=-0.12;view()}
-function setDoll(f){mode='doll';floorSel=f;orbit.t.set(27,f===3?8:f*FH,13);view()}
-$('bWalk').onclick=()=>{stop();mode='walk';view()};
+function goRoom(r){mode='walk';pos.set(r.px,r.L*FH,r.pz);if(r.name==='Parking'||r.name==='Front garden & path')pos.y=-0.3;grounded=true;verticalSpeed=0;yaw=r.yaw;pitch=-0.12;view()}
+function setDoll(f){if(document.pointerLockElement===cv)document.exitPointerLock();const floor=heightAt(pos.x,pos.z,pos.y-1.2);if(floor>-90)pos.y=floor;mode='doll';floorSel=f;grounded=true;verticalSpeed=0;lockMessage('');orbit.t.set(27,f===3?8:f*FH,13);view()}
+$('bWalk').onclick=()=>{stop();mode='walk';view();cv.focus()};
 $('bDoll').onclick=()=>{stop();setDoll(floorSel)};
 document.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{stop();const f=+e.dataset.f;
- if(mode==='walk'&&f<3)goRoom(roomList.find(r=>r.L===f&&['Living room','Upper hall','Lounge'].includes(r.name)));else setDoll(f)});
+ if(mode==='walk'&&f<3){goRoom(roomList.find(r=>r.L===f&&['Living room','Upper hall','Lounge'].includes(r.name)));cv.focus()}else setDoll(f)});
 ['Ground floor','First floor','Second floor'].forEach((n,i)=>{const h=document.createElement('h3');h.textContent=n;$('rooms').append(h);
- for(const r of roomList.filter(r=>r.L===i)){const e=document.createElement('button');e.textContent=r.name;e.onclick=()=>{stop();goRoom(r);if(innerWidth<700)$('rooms').classList.remove('open')};$('rooms').append(e)}});
+ for(const r of roomList.filter(r=>r.L===i)){const e=document.createElement('button');e.textContent=r.name;e.onclick=()=>{stop();goRoom(r);cv.focus();if(innerWidth<700)$('rooms').classList.remove('open')};$('rooms').append(e)}});
 $('bRooms').onclick=()=>$('rooms').classList.toggle('open');
 if(innerWidth>900)$('rooms').classList.add('open');
 function stop(){tour=false;$('bTour').classList.remove('on')}
 $('bTour').onclick=()=>{if(tour)return stop();tour=true;tourI=0;tourT=0;$('bTour').classList.add('on');$('rooms').classList.remove('open');goRoom(roomList[0])};
 
 /* ---------- input ---------- */
-addEventListener('keydown',e=>{const k=e.code;if(/^(Key[WASDQE]|Arrow|Shift)/.test(k)){keys[k]=1;stop();e.preventDefault()}});
+function lockMessage(message){$('lockStatus').textContent=message;$('lockStatus').hidden=!message}
+function toggleLock(){if(mode!=='walk')return;
+ if(document.pointerLockElement===cv){document.exitPointerLock();return}
+ if(!cv.requestPointerLock){lockMessage('Mouse lock is unavailable in this browser. Drag to look instead.');return}
+ try{const request=cv.requestPointerLock();if(request)request.catch(error=>{console.error('Mouse lock failed:',error);if(mode==='walk')lockMessage('Mouse lock could not be enabled. Click Lock look or drag to look.')})}
+ catch(error){console.error('Mouse lock failed:',error);lockMessage('Mouse lock could not be enabled. Click Lock look or drag to look.')}}
+$('bLock').onclick=toggleLock;
+$('bJump').onclick=jump;
+$('bCrouch').onclick=()=>setCrouch(!crouched);
+document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===cv;if(locked&&mode!=='walk'){document.exitPointerLock();return}$('bLock').classList.toggle('on',locked);$('bLock').setAttribute('aria-pressed',String(locked));$('bLock').textContent=locked?'Unlock look':'Lock look';if(locked)cv.focus();lockMessage(locked?'Mouse look locked. Press Shift or Escape to unlock.':'')});
+document.addEventListener('pointerlockerror',()=>{if(mode==='walk')lockMessage('Mouse lock could not be enabled. Click Lock look or drag to look.')});
+addEventListener('keydown',e=>{const k=e.code;
+ if(mode==='walk'&&(k==='ShiftLeft'||k==='ShiftRight')){if(!e.repeat)toggleLock();e.preventDefault();return}
+ if(mode==='walk'&&k==='KeyC'){if(!e.repeat){stop();setCrouch(!crouched)}e.preventDefault();return}
+ if(mode==='walk'&&k==='Space'&&!(e.target instanceof HTMLButtonElement)){if(!e.repeat)jump();e.preventDefault();return}
+ if(/^(Key[WASDQE]|Arrow|Control)/.test(k)){keys[k]=1;stop();e.preventDefault()}});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 const cv=renderer.domElement,pts=new Map();let moved=0,pinch=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0;stop()});
-cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+cv.tabIndex=0;cv.setAttribute('aria-label','3D walkthrough controls');
+cv.addEventListener('pointerdown',e=>{cv.focus();stop();if(document.pointerLockElement===cv)return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pinch=0});
+cv.addEventListener('pointermove',e=>{if(document.pointerLockElement===cv){yaw-=e.movementX*0.005;pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*0.004));return}
+ const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
  if(mode==='walk'){yaw+=dx*0.005;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*0.004))}
  else if(pts.size===2){const [a,c]=[...pts.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]);if(pinch)zoom(pinch/d);pinch=d;pan(dx/2,dy/2)}
  else if(e.buttons&2||e.shiftKey)pan(dx,dy);
@@ -406,14 +453,15 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(tour){tourT+=dt;yaw+=dt*(tourT<3?0.22:-0.22);if(tourT>6){tourT=0;tourI=(tourI+1)%roomList.length;goRoom(roomList[tourI])}}
   yaw+=((keys.ArrowLeft||keys.KeyQ?1:0)-(keys.ArrowRight||keys.KeyE?1:0))*dt*2;
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy[1],s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy[0];
-  const v=(keys.ShiftLeft||keys.ShiftRight?16:9)*dt;
+  const v=(crouched?4.5:keys.ControlLeft||keys.ControlRight?16:9)*dt;
   if(f||s){const n=Math.max(1,Math.hypot(f,s));f/=n;s/=n;move((-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v)}
-  cam.position.set(pos.x,pos.y+5.3,pos.z);cam.rotation.set(pitch,yaw,0,'YXZ');drawMap();
+  updateJump(dt);
+  cam.position.set(pos.x,pos.y+(crouched?2.1:STANDING_HEIGHT),pos.z);cam.rotation.set(pitch,yaw,0,'YXZ');drawMap();
  }else{const t=orbit.t,s=Math.sin(orbit.ph);cam.position.set(t.x+orbit.r*s*Math.sin(orbit.th),t.y+orbit.r*Math.cos(orbit.ph),t.z+orbit.r*s*Math.cos(orbit.th));cam.lookAt(t)}
  let label;
  if(mode==='walk'){const l=curLevel(),r=roomList.find(r=>r.L===l&&pos.x>=r.x0&&pos.x<=r.x1&&pos.z>=r.z0&&pos.z<=r.z1);
   const onStair=pos.x>=16&&pos.x<=26&&pos.z<=13&&(pos.x<=20||pos.z<=4)&&Math.abs(pos.y-Math.round(pos.y/FH)*FH)>0.2;
-  label=(onStair?'Staircase':r?r.name:pos.y<1?'Outside':'Hall')+'<small>'+['Ground','First','Second'][l]+' floor · '+(matchMedia('(pointer:coarse)').matches?'joystick to move, drag to look':'WASD to move, drag to look')+'</small>';
+  label=(onStair?'Staircase':r?r.name:pos.y<1?'Outside':'Hall')+'<small>'+['Ground','First','Second'][l]+' floor'+(crouched?' · Crouching':'')+' · '+(matchMedia('(pointer:coarse)').matches?'joystick to move, drag to look':'WASD move · Shift lock · Ctrl sprint · Space jump · C crouch')+'</small>';
   if(label!==shown)document.querySelectorAll('[data-f]').forEach(e=>e.classList.toggle('on',+e.dataset.f===l))}
  else label='30′ × 55′ West-facing house<small>Drag to rotate · scroll or pinch to zoom · tap a room to step inside</small>';
  if(label!==shown)$('where').innerHTML=shown=label;
