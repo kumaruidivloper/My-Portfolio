@@ -36,6 +36,7 @@
       <a href="#" class="javascript-ref-nav-link" (click)="$event.preventDefault(); getNote()">JavaScript Q&A</a>
       <a href="#" class="my-access-nav-link" (click)="$event.preventDefault(); openMyAccessPrompt()">My Access</a>
       <a href="#" (click)="$event.preventDefault(); openSpendTrackerPrompt()">Spend Tracker</a>
+      <a href="#" class="dream-home-nav-link" (click)="$event.preventDefault(); openDreamHomePrompt()">Dream Home</a>
       <a href="#" class="dashboard-nav-link" (click)="$event.preventDefault(); openDashboardPrompt()">My Dashboard</a>
     </nav>
   </header>
@@ -193,11 +194,11 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="dashboard-code-title"
-      [attr.data-mask-state]="accessTarget !== 'my-access' ? (dashboardBlurEnabled ? 'masked' : 'unmasked') : null"
-      [attr.aria-describedby]="accessTarget !== 'my-access' ? 'dashboard-visibility-notice' : null"
+      [attr.data-mask-state]="showsMaskControls ? (dashboardBlurEnabled ? 'masked' : 'unmasked') : null"
+      [attr.aria-describedby]="showsMaskControls ? 'dashboard-visibility-notice' : null"
       (click)="$event.stopPropagation()"
       (keydown.escape)="closeDashboardPrompt()">
-      <div class="dashboard-code-heading" [class.dashboard-code-heading-with-toggle]="accessTarget !== 'my-access'">
+      <div class="dashboard-code-heading" [class.dashboard-code-heading-with-toggle]="showsMaskControls">
         <h2 id="dashboard-code-title">
           @if (apiKeyTarget) {
             Unlock {{ accessTarget === 'dashboard' ? 'My Dashboard' : accessTarget === 'my-access' ? 'My Access' : 'Spend Tracker' }}
@@ -205,11 +206,13 @@
             <span class="dashboard-code-title-prefix">Enter </span>Dashboard code
           } @else if (accessTarget === 'my-access') {
             Enter My Access code
+          } @else if (accessTarget === 'dream-home') {
+            Enter Dream Home code
           } @else {
             Enter Spend Tracker code
           }
         </h2>
-        @if (accessTarget !== 'my-access') {
+        @if (showsMaskControls) {
           <p id="dashboard-visibility-notice" class="dashboard-visibility-notice" role="status">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9"></circle>

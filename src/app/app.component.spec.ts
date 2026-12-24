@@ -91,6 +91,10 @@ describe('AppComponent', () => {
 
     Object.assign(component, { router: { url: '/dashboard?tab=pf' } });
     expect(component.showAutoScroll).toBeFalse();
+
+    Object.assign(component, { router: { url: '/dream-home' } });
+    expect(component.showAutoScroll).toBeFalse();
+    expect(component.isOverlay).toBeTrue();
   });
 
   it('shows both startup loaders, allows retry, and switches to scroll progress 3.5 seconds after data arrives', () => {
@@ -554,6 +558,27 @@ describe('AppComponent', () => {
     expect(grantOneTimeAccess).toHaveBeenCalledOnceWith('my-access');
     expect(navigateByUrl).toHaveBeenCalledOnceWith('/my-access');
     expect(component.isDashboardPromptOpen).toBeFalse();
+  });
+
+  it('respects the local prompt setting for Dream Home', () => {
+    const navigateByUrl = jasmine.createSpy('navigateByUrl');
+    const grantOneTimeAccess = jasmine.createSpy('grantOneTimeAccess');
+    Object.assign(component, {
+      router: { navigateByUrl }, dashboardAccessGuard: { grantOneTimeAccess },
+      dashboardCodeDigits: Array.from({ length: 14 }, () => '')
+    });
+
+    environment.showAccessCodePromptLocally = false;
+    component.openDreamHomePrompt();
+    expect(grantOneTimeAccess).toHaveBeenCalledOnceWith('dream-home');
+    expect(navigateByUrl).toHaveBeenCalledOnceWith('/dream-home');
+    expect(component.isDashboardPromptOpen).toBeFalse();
+
+    environment.showAccessCodePromptLocally = true;
+    navigateByUrl.calls.reset();
+    component.openDreamHomePrompt();
+    expect(component.isDashboardPromptOpen).toBeTrue();
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('requires the My Access code locally when the local prompt is enabled', async () => {
@@ -1171,6 +1196,28 @@ describe('AppComponent', () => {
       expect(fixture.nativeElement.querySelector('.dashboard-code-modal input[role="switch"]')).toBeNull();
       expect(fixture.nativeElement.querySelector('#dashboard-visibility-notice')).toBeNull();
       expect(fixture.nativeElement.querySelector('.dashboard-code-modal').hasAttribute('data-mask-state')).toBeFalse();
+
+      fixture.componentInstance.closeDashboardPrompt();
+      encryption.hasPassphrase = false;
+      (fixture.nativeElement.querySelector('.dream-home-nav-link') as HTMLAnchorElement).click();
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#dashboard-code-title')?.textContent).toContain('Dream Home');
+      expect(fixture.nativeElement.querySelector('.dashboard-code-modal input[role="switch"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('#api-encryption-key')).toBeNull();
+      fixture.componentInstance.dashboardCodeDigits.splice(0, 14, ...'12345678901234');
+      navigateByUrl.calls.reset();
+      grantOneTimeAccess.calls.reset();
+      verify.and.resolveTo(false);
+      await fixture.componentInstance.submitDashboardCode();
+      expect(fixture.componentInstance.dashboardCodeError).toContain('Incorrect code');
+      expect(navigateByUrl).not.toHaveBeenCalled();
+      expect(grantOneTimeAccess).not.toHaveBeenCalled();
+      verify.and.resolveTo(true);
+      await fixture.componentInstance.submitDashboardCode();
+      expect(grantOneTimeAccess).toHaveBeenCalledOnceWith('dream-home');
+      expect(navigateByUrl).toHaveBeenCalledOnceWith('/dream-home');
+      expect(encryption.hasPassphrase).toBeFalse();
     } finally {
       fixture.destroy();
       fixture.nativeElement.remove();

@@ -29,6 +29,14 @@ const routes: Routes = [
       )
   },
   {
+    path: 'dream-home',
+    canMatch: [DashboardAccessGuard],
+    loadChildren: () =>
+      import('./features/dream-home/dream-home.module').then(
+        (module) => module.DreamHomeModule
+      )
+  },
+  {
     path: 'interview-qa',
     loadChildren: () =>
       import('./features/interview-qa/interview-qa.module').then(

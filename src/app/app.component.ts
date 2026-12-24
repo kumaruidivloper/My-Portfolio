@@ -75,13 +75,16 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   get isOverlay(): boolean {
-    return this.router.url.startsWith('/interview-qa');
+    return this.router.url.startsWith('/interview-qa') || this.router.url.startsWith('/dream-home');
   }
 
   get requiresEncryptionKey(): boolean {
-    return !this.apiEncryptionService.hasPassphrase;
+    return this.accessTarget !== 'dream-home' && !this.apiEncryptionService.hasPassphrase;
   }
 
+  get showsMaskControls(): boolean {
+    return this.accessTarget === 'dashboard' || this.accessTarget === 'spend-tracker';
+  }
 
   @ViewChild('menubtn') menubtn!: ElementRef;
   @ViewChild('header') header!: ElementRef;
@@ -367,6 +370,10 @@ export class AppComponent implements OnInit, OnDestroy {
   openSpendTrackerPrompt(): void {
     this.setDashboardBlur(true);
     this.openProtectedPrompt('spend-tracker');
+  }
+
+  openDreamHomePrompt(): void {
+    this.openProtectedPrompt('dream-home');
   }
 
   private openProtectedPrompt(target: ProtectedDestination): void {

@@ -1,0 +1,25 @@
+:host {
+  background: var(--bg-color);
+  color: var(--black);
+  inset: 0;
+  position: fixed;
+  z-index: 1001;
+}
+
+.dream-home { display: flex; flex-direction: column; height: 100%; }
+.dream-home-toolbar { align-items: center; display: flex; flex: none; gap: 1.5rem; padding: 1rem 11rem 1rem 2rem; }
+h1 { color: var(--green); font-size: 2.4rem; }
+.back-link {
+  align-items: center;
+  border-radius: 2.6rem;
+  box-shadow: var(--box-shadow);
+  color: var(--black);
+  display: inline-flex;
+  height: 5.1rem;
+  justify-content: center;
+  width: 6.7rem;
+}
+.back-link svg { fill: none; height: 3.5rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 3.5rem; }
+.back-link:hover { box-shadow: var(--box-shadow-inset); color: var(--green); }
+.back-link:focus-visible { outline: .2rem solid var(--green); outline-offset: .2rem; }
+iframe { border: 0; flex: 1; min-height: 0; width: 100%; }

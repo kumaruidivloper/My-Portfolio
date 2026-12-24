@@ -26,7 +26,9 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              { "glob": "three.min.js", "input": "node_modules/three/build", "output": "assets/vendor/three" },
+              { "glob": "LICENSE", "input": "node_modules/three", "output": "assets/vendor/three" }
             ],
             "styles": [
               "src/styles.scss"
@@ -101,7 +103,9 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              { "glob": "three.min.js", "input": "node_modules/three/build", "output": "assets/vendor/three" },
+              { "glob": "LICENSE", "input": "node_modules/three", "output": "assets/vendor/three" }
             ],
             "styles": [
               "src/styles.scss"

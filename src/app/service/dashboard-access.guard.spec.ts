@@ -25,6 +25,15 @@ describe('DashboardAccessGuard', () => {
     expect(guard.canMatch({ path: 'dashboard' }, [])).toBeTrue();
     expect(guard.canMatch({ path: 'my-access' }, [])).toBeTrue();
     expect(guard.canMatch({ path: 'spend-tracker' }, [])).toBeTrue();
+    expect(guard.canMatch({ path: 'dream-home' }, [])).toBeTrue();
+  });
+
+  it('requires and consumes a matching Dream Home grant in production', () => {
+    environment.production = true;
+    expect(guard.canMatch({ path: 'dream-home' }, [])).toBe(redirect);
+    guard.grantOneTimeAccess('dream-home');
+    expect(guard.canMatch({ path: 'dream-home' }, [])).toBeTrue();
+    expect(guard.canMatch({ path: 'dream-home' }, [])).toBe(redirect);
   });
 
   it('requires a matching one-time grant for spend tracker in production', () => {
